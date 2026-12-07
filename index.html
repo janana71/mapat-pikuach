@@ -79,7 +79,8 @@ h2.pg{margin:4px 0 16px;font-size:24px}
 .chip{position:relative;border:1.5px solid var(--rose);background:#FFF7FA;border-radius:10px;padding:7px 14px;font-weight:700;font-size:16px;display:inline-flex;gap:8px;align-items:center}
 .chip .n{font-weight:800}
 .chip.light{background:#fff;font-weight:500;font-size:15px;border-color:#B57A92}
-.chip.new,.lead.new{border-style:dashed!important}
+.chip.new,.lead.new,.lead2.new{border-style:dashed!important}
+.chip.new{background:#FFF4E2;border-color:#C98A3A}
 .tag-new{font-size:10.5px;font-weight:700;background:#FDE7C8;color:#8A4A0B;border-radius:6px;padding:1px 6px}
 .tag-sen{font-size:11px;font-weight:500;background:#E3F0F0;color:var(--teal);border-radius:6px;padding:1px 6px}
 .tag-res{font-size:11px;font-weight:600;background:#F3E6FA;color:#5B2D8E;border-radius:6px;padding:1px 6px}
@@ -103,6 +104,29 @@ h2.pg{margin:4px 0 16px;font-size:24px}
 .tabs button.on{background:var(--pink);border-color:var(--pink);color:var(--rose);font-weight:700}
 .editbar{background:#FFF8E6;border:1px solid #F1DDA6;border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:14px}
 
+.ycols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.ycol{border:1px solid var(--line);border-radius:16px;padding:12px;background:#FFFCFD}
+.yc-h{background:#E3F0F0;color:var(--teal);border-radius:10px;text-align:center;padding:8px;display:flex;flex-direction:column}
+.yc-h b{font-size:20px}.yc-h span{font-size:13px}
+.yc-d{font-weight:700;margin-inline-start:4px}
+.label.sm{min-width:0;font-size:13.5px;padding:4px 16px;margin:14px auto 8px}
+.ycol .chips{justify-content:flex-start;gap:6px}
+.ycol .chip{font-size:14px;padding:4px 9px}
+.ycol .chip.light{font-size:13.5px}
+.grp-t{font-size:12.5px;font-weight:700;color:var(--muted);margin:8px 0 5px}
+.doms{display:flex;flex-direction:column;gap:6px}
+.dom-row{display:grid;grid-template-columns:92px 1fr;gap:6px;align-items:start}
+.dom-tag{color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:5px 4px;text-align:center}
+.dom-items{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:28px}
+.lead2{border:1.5px solid transparent;border-radius:8px;padding:3px 8px;font-size:13.5px;display:inline-flex;gap:5px;align-items:center}
+.gone{text-decoration:line-through;color:#B9A9B0!important;background:#FAF6F8!important;border:1.5px dotted #D9C5CE!important;font-weight:400}
+.was{color:#A3949B;font-size:12px;font-weight:400}
+.dash{color:#C9A3B2}
+.editing .add{padding:3px 9px;font-size:13px}
+.legend{font-size:12.5px;color:var(--muted);margin:16px 0 0;text-align:center}
+.tri{font-size:13px;color:var(--muted)}
+.tri b{color:var(--teal)}
+@media (max-width:1000px){ .ycols{grid-template-columns:1fr} }
 /* tables & dashboard */
 .panel{background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(138,42,74,.08);padding:18px;margin-bottom:16px}
 .panel h3{margin:0 0 12px;font-size:18px}
@@ -170,6 +194,8 @@ dialog input,dialog select{border:1px solid var(--line);border-radius:10px;paddi
   .top,.card-actions,.tabs,.editbar,.add,.ed,.noprint{display:none!important}
   main{padding:0;max-width:none}
   .slide{box-shadow:none;padding:0}
+  .ycols{grid-template-columns:repeat(3,1fr)!important;gap:6px}
+  .ycol{padding:6px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -309,6 +335,7 @@ $('#nav').onclick = e => { const b=e.target.closest('button'); if (b) location.h
 $('#search').oninput = e => { st.q = e.target.value.trim(); if (st.view!=='home') location.hash='home'; else render(); };
 
 function renderYears(){
+  $('#years').classList.toggle('hidden', st.view==='sup' || st.view==='log' || st.view==='users');
   $('#years').innerHTML = YEARS.map(y => `<button class="${y===st.year?'on':''}" data-y='${y}'>${y}</button>`).join('');
   $('#years').querySelectorAll('button').forEach(b => b.onclick = () => { st.year=b.dataset.y; localStorage.setItem('pk_year', st.year); render(); });
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v===st.view || (st.view==='sup' && b.dataset.v==='home')));
@@ -352,6 +379,7 @@ function renderHome(m){
           </div>
           <div class="dots">${DOMAINS.map(d => { const has=L.some(l=>l.domain===d.k); return `<span class="dot" title="${d.k}${has?'':' – אין מובילה'}" style="border-color:${d.c};background:${has?d.c:'#fff'}"></span>`; }).join('')}
             <span style="font-size:12px;color:var(--muted);margin-inline-start:4px">מובילות תחום</span></div>
+          <div class="tri">גנים לפי שנה: ${YEARS.map(y=>`<b>${sumG(forSup(st.auth,s.id,y))}</b>`).join(' → ')}</div>
           <div class="auth-mini">${A.map(a=>esc(a.name)).join(' · ') || 'אין רשויות לשנה זו'}</div>
         </div></div>`;
     }).join('')}</div>
@@ -369,53 +397,63 @@ function renderHome(m){
 
 /* ---------- supervisor card ---------- */
 const edBtns = (kind, id) => `<span class="ed"><button title="עריכה" data-act="edit" data-k="${kind}" data-id="${id}">✎</button><button class="x" title="מחיקה" data-act="del" data-k="${kind}" data-id="${id}">✕</button></span>`;
+function goneItems(arr, s, y, keyf){
+  const py = prevYear(y); if (!py) return [];
+  const cur = new Set(forSup(arr, s.id, y).map(keyf));
+  return forSup(arr, s.id, py).filter(r => !cur.has(keyf(r)));
+}
+const kA = r => r.name.trim(), kS = r => r.name.trim(), kL = r => r.name.trim()+'|'+r.domain;
+function yearCol(s, y){
+  const A = forSup(st.auth, s.id, y), S = forSup(st.staff, s.id, y), L = forSup(st.leads, s.id, y);
+  const py = prevYear(y), empty = !A.length && !S.length && !L.length;
+  const pA = py ? forSup(st.auth, s.id, py) : [];
+  const gA = goneItems(st.auth, s, y, kA), gS = goneItems(st.staff, s, y, kS), gL = goneItems(st.leads, s, y, kL);
+  const tot = sumG(A), ptot = py ? sumG(pA) : null;
+  const delta = ptot==null || !A.length ? '' : (tot===ptot ? '' : `<span class="yc-d ${tot>ptot?'up':'down'}">${tot>ptot?'▲':'▼'}${Math.abs(tot-ptot)}</span>`);
+  const prevG = a => { const p = pA.find(x=>x.name.trim()===a.name.trim()); return p && p.gardens!==a.gardens ? ` <span class="was">(${p.gardens})</span>` : ''; };
+  const gone = (arr, lbl) => arr.map(r => `<span class="chip light gone" title="היה ב${py}, לא קיים ב${y}">${esc(lbl(r))}</span>`).join('');
+  const staffChip = x => `<span class="chip light ${isNew('s',x)?'new':''}">${esc(x.name)}${x.role==='עתודה להדרכה'?' <span class="tag-res">עתודה</span>':''}${x.seniority_years!=null?` <span class="tag-sen">ותק ${x.seniority_years}</span>`:''}${edBtns('s',x.id)}</span>`;
+  const guides = S.filter(x=>x.role!=='יועצת'), couns = S.filter(x=>x.role==='יועצת');
+  return `<div class="ycol" data-year='${y}'>
+    <div class="yc-h"><b>${y}</b><span>${tot} גנים · ${A.length} רשויות ${delta}</span></div>
+    ${empty ? `<div class="empty" style="margin:10px 0">אין נתונים לשנה זו${py?`<br><button class="add" style="margin-top:8px" data-copy='${y}'>העתקה מ${py}</button>`:''}</div>` : ''}
+    <span class="label sm">רשויות</span>
+    <div class="chips">${A.map(a=>`<span class="chip ${isNew('a',a)?'new':''}">${esc(a.name)} <span class="n">${a.gardens}</span>${prevG(a)}${edBtns('a',a.id)}</span>`).join('')}${gone(gA, r=>r.name)}
+      <button class="add" data-add="a" data-y='${y}'>+ רשות</button></div>
+    <span class="label sm">צוות</span>
+    <div class="grp-t">מדריכות ומובילות</div>
+    <div class="chips">${guides.map(staffChip).join('')}${gone(gS.filter(x=>x.role!=='יועצת'), r=>r.name)}<button class="add" data-add="s" data-role="מדריכה" data-y='${y}'>+</button></div>
+    <div class="grp-t">יועצות</div>
+    <div class="chips">${couns.map(staffChip).join('')}${gone(gS.filter(x=>x.role==='יועצת'), r=>r.name)}<button class="add" data-add="s" data-role="יועצת" data-y='${y}'>+</button></div>
+    <span class="label sm">מובילות תחום</span>
+    <div class="doms">${DOMAINS.map(d => { const ls = L.filter(l=>l.domain===d.k), gl = gL.filter(l=>l.domain===d.k); return `
+      <div class="dom-row"><div class="dom-tag" style="background:${d.c}">${d.k}</div><div class="dom-items">
+        ${ls.map(l=>`<span class="lead2 ${isNew('l',l)?'new':''}" style="background:${d.l};border-color:${isNew('l',l)?d.c:'transparent'}">${esc(l.name)}${l.gardens!=null?` <b style="color:${d.c}">${l.gardens}</b>`:''}${edBtns('l',l.id)}</span>`).join('')}
+        ${gl.map(l=>`<span class="lead2 gone">${esc(l.name)}</span>`).join('')}
+        ${!ls.length && !gl.length ? '<span class="dash">—</span>' : ''}
+        <button class="add" data-add="l" data-dom="${d.k}" data-y='${y}'>+</button>
+      </div></div>`; }).join('')}</div>
+  </div>`;
+}
 function renderSup(m){
   const s = st.sups.find(x=>x.id===st.supId);
   if (!s){ m.innerHTML = '<div class="loading">המפקחת לא נמצאה. <a href="#home">חזרה</a></div>'; return; }
-  const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
-  const py = prevYear(st.year);
-  const empty = !A.length && !S.length && !L.length;
-  const guides = S.filter(x=>x.role!=='יועצת'), couns = S.filter(x=>x.role==='יועצת');
-  const staffChip = x => `<span class="chip light ${isNew('s',x)?'new':''}">${esc(x.name)}${x.role==='עתודה להדרכה'?' <span class="tag-res">עתודה להדרכה</span>':''}${x.seniority_years!=null?` <span class="tag-sen">ותק ${x.seniority_years}</span>`:''}${isNew('s',x)?' <span class="tag-new">חדש</span>':''}${edBtns('s',x.id)}</span>`;
+  const tots = YEARS.map(y => sumG(forSup(st.auth, s.id, y)));
   m.innerHTML = `
     <div class="card-actions">
       <a href="#home" class="btn sm" style="text-decoration:none">→ כל המפקחות</a>
       <div class="grow"></div>
       <button class="btn ${st.editing?'rose':'pri'}" id="tglEdit">${st.editing?'✓ סיום עריכה':'✎ עריכה'}</button>
-      ${py?`<button class="btn" id="copyPrev">העתקה מ${py}</button>`:''}
       <button class="btn" onclick="window.print()">🖨 הדפסה</button>
     </div>
-    <div class="tabs"><button data-t="card" class="${st.tab==='card'?'on':''}">כרטיס ${st.year}</button><button data-t="cmp" class="${st.tab==='cmp'?'on':''}">השוואת 3 שנים</button></div>
-    ${st.editing && st.tab==='card' ? `<div class="editbar">מצב עריכה · ${st.year}. כל שינוי נשמר מיד ונרשם ביומן. ✎ לעריכה, ✕ למחיקה, "+ הוספה" בכל אזור. <button class="link" id="renSup">שינוי שם המפקחת</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
-    <div id="supBody"></div>`;
-  const body = $('#supBody');
-  if (st.tab==='cmp') body.innerHTML = renderCompare(s);
-  else body.innerHTML = `
-    <div class="slide ${st.editing?'editing':''}">
-      <div class="s-head"><h1>${esc(s.name)}</h1><div>מפקחת · סה"כ ${sumG(A)} גנים · ${A.length} רשויות · ${st.year}</div></div>
-      ${empty?`<div class="empty" style="max-width:520px;margin:0 auto 10px">אין עדיין נתונים לשנה זו${py?` – אפשר להעתיק מ${py} בכפתור למעלה`:''}</div>`:''}
-      <span class="label">רשויות</span>
-      <div class="chips">${A.map(a=>`<span class="chip ${isNew('a',a)?'new':''}">${esc(a.name)} <span class="n">${a.gardens}</span>${isNew('a',a)?' <span class="tag-new">חדש</span>':''}${edBtns('a',a.id)}</span>`).join('')}
-        <button class="add" data-add="a">+ הוספת רשות</button></div>
-      <span class="label">צוות</span>
-      <div class="staff-wrap">
-        <div><div class="grp-h">מדריכות ומובילות</div><div class="chips">${guides.map(staffChip).join('')}<button class="add" data-add="s" data-role="מדריכה">+ הוספה</button></div></div>
-        <div><div class="grp-h">יועצות</div><div class="chips">${couns.map(staffChip).join('')}<button class="add" data-add="s" data-role="יועצת">+ הוספה</button></div></div>
-      </div>
-      <span class="label">מובילות תחום</span>
-      <div class="domains">${DOMAINS.map(d => { const ls = L.filter(l=>l.domain===d.k); return `
-        <div><div class="dom-h" style="background:${d.c}">${d.k}</div><div class="dom-b">
-          ${ls.length ? ls.map(l=>`<div class="lead ${isNew('l',l)?'new':''}" style="background:${d.l};${isNew('l',l)?`border-color:${d.c}`:''}">
-            <div>${esc(l.name)}${isNew('l',l)?' <span class="tag-new">חדש</span>':''}</div>
-            <div class="g" style="color:${d.c}">גננות: ${l.gardens ?? '—'}</div>${edBtns('l',l.id)}</div>`).join('') : `<div class="empty">—</div>`}
-          <button class="add" data-add="l" data-dom="${d.k}">+ הוספה</button>
-        </div></div>`; }).join('')}</div>
-      <p style="font-size:12.5px;color:var(--muted);margin:18px 0 0;text-align:center">מסגרת מקווקוות עם "חדש" = לא הופיע ב${py||'שנה הקודמת'}</p>
+    ${st.editing ? `<div class="editbar">מצב עריכה: כל שינוי נשמר מיד ונרשם ביומן. ✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. <button class="link" id="renSup">שינוי שם המפקחת</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
+    <div class="slide ${st.editing?'editing':''}" id="supBody">
+      <div class="s-head"><h1>${esc(s.name)}</h1><div>מפקחת · סה"כ גנים ${YEARS.map((y,i)=>`${y}: <b>${tots[i]}</b>`).join(' · ')}</div></div>
+      <div class="ycols">${YEARS.map(y => yearCol(s, y)).join('')}</div>
+      <p class="legend">מסגרת מקווקוות = חדש לעומת השנה הקודמת · <span style="text-decoration:line-through">קו חוצה</span> = היה בשנה הקודמת ולא קיים בשנה זו · (מספר אפור) = מספר הגנים בשנה הקודמת</p>
     </div>`;
-
-  m.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { st.tab=b.dataset.t; render(); });
-  $('#tglEdit').onclick = () => { st.editing=!st.editing; st.tab='card'; render(); };
-  if ($('#copyPrev')) $('#copyPrev').onclick = () => copyPrev(s, py, empty);
+  const body = $('#supBody');
+  $('#tglEdit').onclick = () => { st.editing=!st.editing; render(); };
   if ($('#renSup')) $('#renSup').onclick = () => openDlg('שינוי שם', [{k:'name',l:'שם המפקחת',v:s.name,req:true}], v => run(sb.from('pk_supervisors').update({name:v.name}).eq('id',s.id), 'השם עודכן'));
   if ($('#delSup')) $('#delSup').onclick = async () => {
     if (!confirm(`למחוק את ${s.name} וכל הנתונים שלה בכל השנים? לא ניתן לבטל.`)) return;
@@ -425,6 +463,7 @@ function renderSup(m){
   };
   body.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.copy) return copyPrev(s, b.dataset.copy);
     if (b.dataset.add) return addItem(s, b.dataset.add, b.dataset);
     if (b.dataset.act==='edit') return editItem(b.dataset.k, b.dataset.id);
     if (b.dataset.act==='del') return delItem(b.dataset.k, b.dataset.id);
@@ -437,53 +476,35 @@ const fieldsFor = (k, r={}, extra={}) => ({
   l: [{k:'domain',l:'תחום',v:r.domain||extra.dom||'שפה',opts:DOMAINS.map(d=>d.k)},{k:'name',l:'שם המובילה',v:r.name,req:true},{k:'gardens',l:'מספר גננות',v:r.gardens??'',type:'number'}],
 })[k];
 const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום'};
-function clean(v){ for (const k of ['gardens','seniority_years']) if (k in v) v[k] = v[k]==='' ? null : parseInt(v[k],10); if ('gardens' in v && v.gardens==null && v._req_g) v.gardens=0; return v; }
+function clean(v){ for (const k of ['gardens','seniority_years']) if (k in v) v[k] = v[k]==='' ? null : parseInt(v[k],10); return v; }
 function addItem(s, k, ds){
-  openDlg(`הוספת ${titles[k]} · ${st.year}`, fieldsFor(k, {}, ds), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:st.year}), 'נוסף בהצלחה'));
+  const y = ds.y || YEARS[0];
+  openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, ds), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:y}), 'נוסף'));
 }
 function editItem(k, id){
   const r = ({a:st.auth, s:st.staff, l:st.leads})[k].find(x=>x.id===id);
-  openDlg(`עריכת ${titles[k]}`, fieldsFor(k, r), v => run(sb.from(TBL[k]).update(clean(v)).eq('id', id), 'נשמר'));
+  openDlg(`עריכת ${titles[k]} · ${r.year}`, fieldsFor(k, r), v => run(sb.from(TBL[k]).update(clean(v)).eq('id', id), 'נשמר'));
 }
 function delItem(k, id){
   const r = ({a:st.auth, s:st.staff, l:st.leads})[k].find(x=>x.id===id);
-  if (!confirm(`למחוק את "${r.name}" מ${st.year}?`)) return;
+  if (!confirm(`למחוק את "${r.name}" מ${r.year}? (בשנים האחרות זה לא ישתנה)`)) return;
   run(sb.from(TBL[k]).delete().eq('id', id), 'נמחק');
 }
-async function copyPrev(s, py, empty){
-  if (!empty){ alert(`ב${st.year} כבר יש נתונים למפקחת הזו. ההעתקה אפשרית רק לשנה ריקה, כדי לא ליצור כפילויות.`); return; }
+async function copyPrev(s, y){
+  const py = prevYear(y);
   const A = forSup(st.auth, s.id, py), S = forSup(st.staff, s.id, py), L = forSup(st.leads, s.id, py);
+  if (forSup(st.auth, s.id, y).length || forSup(st.staff, s.id, y).length || forSup(st.leads, s.id, y).length) return toast(`ב${y} כבר יש נתונים`);
   if (!A.length && !S.length && !L.length) return toast(`אין נתונים ב${py}`);
-  if (!confirm(`להעתיק ${A.length} רשויות, ${S.length} אנשי צוות ו-${L.length} מובילות מ${py} ל${st.year}?`)) return;
-  const y = st.year, sid = s.id;
+  if (!confirm(`להעתיק ${A.length} רשויות, ${S.length} אנשי צוות ו-${L.length} מובילות מ${py} ל${y}?`)) return;
+  const sid = s.id;
   const strip = (arr, keys) => arr.map(r => Object.fromEntries([['supervisor_id',sid],['year',y],...keys.map(k=>[k,r[k]])]));
   const ps = [];
   if (A.length) ps.push(sb.from('pk_authorities').insert(strip(A,['name','gardens'])));
   if (S.length) ps.push(sb.from('pk_staff').insert(strip(S,['name','role','seniority_years','notes'])));
   if (L.length) ps.push(sb.from('pk_leads').insert(strip(L,['domain','name','gardens'])));
   const res = await Promise.all(ps); const err = res.find(r=>r.error);
-  if (err) toast('שגיאה: '+err.error.message); else toast('הועתק בהצלחה');
+  if (err) toast('שגיאה: '+err.error.message); else toast('הועתק');
   await loadAll(); render();
-}
-function renderCompare(s){
-  const names = [...new Set(st.auth.filter(a=>a.supervisor_id===s.id).map(a=>a.name))];
-  const g = (n,y) => { const r = st.auth.find(a=>a.supervisor_id===s.id && a.year===y && a.name===n); return r ? r.gardens : null; };
-  const tot = y => sumG(forSup(st.auth, s.id, y));
-  const diff = (arr, key) => YEARS.slice(1).map(y => {
-    const p = prevYear(y), cur = forSup(arr, s.id, y), prv = forSup(arr, s.id, p);
-    const kf = key; const ks = new Set(prv.map(kf)), kc = new Set(cur.map(kf));
-    const add = cur.filter(r=>!ks.has(kf(r))), rem = prv.filter(r=>!kc.has(kf(r)));
-    return `<tr><td><b>${p} ← ${y}</b></td><td>${add.map(r=>`<span class="diff-add">+ ${esc(r.name)}${r.domain?` (${r.domain})`:''}</span>`).join('<br>')||'—'}</td><td>${rem.map(r=>`<span class="diff-rem">${esc(r.name)}${r.domain?` (${r.domain})`:''}</span>`).join('<br>')||'—'}</td></tr>`;
-  }).join('');
-  return `<div class="slide">
-    <div class="s-head"><h1>${esc(s.name)}</h1><div>השוואה בין השנים</div></div>
-    <div class="panel"><h3>גנים לפי רשות</h3><table><tr><th>רשות</th>${YEARS.map(y=>`<th>${y}</th>`).join('')}</tr>
-      ${names.map(n=>`<tr><td>${esc(n)}</td>${YEARS.map(y=>{const v=g(n,y);return `<td>${v??'<span style="color:#C9A3B2">—</span>'}</td>`}).join('')}</tr>`).join('')}
-      <tr><td><b>סה"כ</b></td>${YEARS.map(y=>`<td><b>${tot(y)}</b></td>`).join('')}</tr></table></div>
-    <div class="two">
-      <div class="panel"><h3>שינויים בצוות</h3><table><tr><th>מעבר</th><th>נוספו</th><th>יצאו</th></tr>${diff(st.staff, r=>r.name)}</table></div>
-      <div class="panel"><h3>שינויים במובילות תחום</h3><table><tr><th>מעבר</th><th>נוספו</th><th>יצאו</th></tr>${diff(st.leads, r=>r.name+'|'+r.domain)}</table></div>
-    </div></div>`;
 }
 
 /* ---------- district ---------- */
