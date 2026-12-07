@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפת הפיקוח המחוזית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --teal:#12555B; --rose:#8A2A4A; --pink:#F7D3DF; --rose-b:#C98AA2; --ink:#2B2230; --muted:#7A6E78;
+  --bg1:#FBEFF3; --bg2:#FDF3EC; --card:#fff; --line:#EBDDE3;
+  --c-שפה:#1F4E9E; --l-שפה:#E8EEF8;
+  --c-הכלה:#5B2D8E; --l-הכלה:#EFE8F6;
+  --c-עולים:#8A4A0B; --l-עולים:#FBEEDD;
+  --c-STEM:#12555B; --l-STEM:#E3F0F0;
+  --c-בריאות:#1F6B3A; --l-בריאות:#E4F2E8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Heebo,system-ui,sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(circle,#E9C9D5 1px,transparent 1.2px) 0 0/22px 22px, linear-gradient(135deg,var(--bg1),var(--bg2));}
+button,input,select{font-family:inherit;font-size:15px}
+button{cursor:pointer}
+.hidden{display:none!important}
+a{color:var(--teal)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1320px;margin:0 auto;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:20px;color:var(--teal);white-space:nowrap}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav button{border:0;background:none;padding:8px 12px;border-radius:10px;color:var(--muted);font-weight:500}
+.nav button.on{background:var(--pink);color:var(--rose);font-weight:700}
+.years{display:flex;background:#F4ECEF;border-radius:12px;padding:3px}
+.years button{border:0;background:none;padding:7px 16px;border-radius:9px;font-weight:700;color:var(--muted)}
+.years button.on{background:var(--teal);color:#fff;box-shadow:0 2px 6px rgba(18,85,91,.3)}
+.grow{flex:1}
+.search{border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:200px;background:#fff}
+.user{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.link{border:0;background:none;color:var(--rose);text-decoration:underline;padding:0}
+
+main{max-width:1320px;margin:0 auto;padding:22px 18px 60px}
+h2.pg{margin:4px 0 16px;font-size:24px}
+.sub{color:var(--muted);margin-top:-10px;margin-bottom:16px}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-weight:500;color:var(--ink)}
+.btn:hover{border-color:var(--rose-b)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.rose{background:var(--rose);border-color:var(--rose);color:#fff}
+.btn.danger{color:#B3261E;border-color:#F0C6C3}
+.btn.sm{padding:5px 10px;font-size:13px}
+
+/* home grid */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.scard{background:var(--card);border-radius:16px;box-shadow:0 4px 16px rgba(138,42,74,.08);overflow:hidden;cursor:pointer;transition:transform .12s,box-shadow .12s;border:1px solid #fff}
+.scard:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(138,42,74,.14)}
+.scard .hd{background:var(--teal);color:#fff;padding:12px 14px}
+.scard .hd b{font-size:18px}
+.scard .bd{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.stats{display:flex;gap:16px}
+.stat b{display:block;font-size:22px;color:var(--teal);line-height:1}
+.stat span{font-size:12px;color:var(--muted)}
+.dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid}
+.auth-mini{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+/* slide card */
+.slide{background:#fff;border-radius:22px;box-shadow:0 6px 26px rgba(138,42,74,.1);padding:26px 26px 32px}
+.s-head{background:var(--teal);color:#fff;border-radius:16px;text-align:center;padding:14px 20px;max-width:640px;margin:0 auto 18px}
+.s-head h1{margin:0;font-size:34px;font-weight:800}
+.s-head div{opacity:.9;font-size:16px}
+.label{display:block;width:max-content;min-width:180px;text-align:center;margin:18px auto 12px;background:var(--pink);color:var(--rose);font-weight:700;border-radius:10px;padding:7px 22px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip{position:relative;border:1.5px solid var(--rose);background:#FFF7FA;border-radius:10px;padding:7px 14px;font-weight:700;font-size:16px;display:inline-flex;gap:8px;align-items:center}
+.chip .n{font-weight:800}
+.chip.light{background:#fff;font-weight:500;font-size:15px;border-color:#B57A92}
+.chip.new,.lead.new{border-style:dashed!important}
+.tag-new{font-size:10.5px;font-weight:700;background:#FDE7C8;color:#8A4A0B;border-radius:6px;padding:1px 6px}
+.tag-sen{font-size:11px;font-weight:500;background:#E3F0F0;color:var(--teal);border-radius:6px;padding:1px 6px}
+.tag-res{font-size:11px;font-weight:600;background:#F3E6FA;color:#5B2D8E;border-radius:6px;padding:1px 6px}
+.staff-wrap{display:grid;grid-template-columns:3fr 2fr;gap:30px;align-items:start}
+.grp-h{border:2px solid #333;border-radius:12px;text-align:center;font-weight:700;padding:8px;margin:0 auto 12px;max-width:420px;background:#fff}
+.domains{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.dom-h{color:#fff;font-weight:700;text-align:center;border-radius:10px 10px 0 0;padding:10px 6px;font-size:16px}
+.dom-b{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.lead{border-radius:10px;padding:9px 8px;text-align:center;position:relative;border:1.5px solid transparent}
+.lead .g{font-weight:700;font-size:13px}
+.empty{border:1.5px dashed #C9A3B2;border-radius:10px;text-align:center;padding:10px;color:#B69AA6}
+.ed{display:none;gap:2px}
+.editing .ed{display:inline-flex}
+.ed button{border:0;background:#fff;border-radius:6px;width:24px;height:24px;padding:0;line-height:24px;font-size:13px;box-shadow:0 0 0 1px var(--line)}
+.ed button.x{color:#B3261E}
+.add{display:none;border:1.5px dashed var(--teal);color:var(--teal);background:#F4FAFA;border-radius:10px;padding:6px 12px;font-weight:600}
+.editing .add{display:inline-block}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px}
+.tabs button.on{background:var(--pink);border-color:var(--pink);color:var(--rose);font-weight:700}
+.editbar{background:#FFF8E6;border:1px solid #F1DDA6;border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:14px}
+
+/* tables & dashboard */
+.panel{background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(138,42,74,.08);padding:18px;margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 16px rgba(138,42,74,.08)}
+.kpi b{display:block;font-size:30px;color:var(--teal);line-height:1.1}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi small{display:block;font-size:12px;margin-top:2px}
+.up{color:#1F6B3A}.down{color:#B3261E}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
+.bar .tr{background:#F6EEF1;border-radius:6px;height:18px;overflow:hidden}
+.bar .fl{background:linear-gradient(90deg,#1B6E75,var(--teal));height:100%;border-radius:6px}
+.bar b{text-align:left}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid #F1E6EA;text-align:right;vertical-align:top}
+th{background:#FBF4F7;color:var(--rose);font-weight:700;position:sticky;top:0}
+.mx td.c{text-align:center;font-weight:700;border-radius:4px}
+.mx td.zero{background:#FDF0F0;color:#D49A9A}
+.scroll{max-height:520px;overflow:auto}
+.trend{display:flex;gap:12px;align-items:flex-end;height:190px;padding-top:10px}
+.trend div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.trend i{display:block;width:60%;background:linear-gradient(180deg,#2C8A92,var(--teal));border-radius:8px 8px 0 0}
+.trend b{font-size:18px;color:var(--teal)}
+.trend span{font-size:13px;color:var(--muted);margin-top:4px}
+.diff-add{color:#1F6B3A}.diff-rem{color:#B3261E;text-decoration:line-through}
+.log-row td:first-child{white-space:nowrap;color:var(--muted)}
+
+/* login */
+.login{max-width:420px;margin:9vh auto;background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(138,42,74,.15);overflow:hidden}
+.login .hd{background:var(--teal);color:#fff;padding:22px;text-align:center}
+.login .hd h1{margin:0;font-size:26px}
+.login form{padding:22px;display:flex;flex-direction:column;gap:12px}
+.login label{font-size:14px;font-weight:500;display:flex;flex-direction:column;gap:4px}
+.login input{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #DADCE0;background:#fff;border-radius:12px;padding:12px;font-weight:600;font-size:16px;color:#3C4043}
+.gbtn:hover{background:#F8F9FA;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.msg{font-size:14px;border-radius:10px;padding:8px 12px}
+.msg.err{background:#FDECEC;color:#8C1D18}.msg.ok{background:#E4F2E8;color:#1F6B3A}
+
+/* dialog */
+dialog{border:0;border-radius:18px;padding:0;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(43,34,48,.35)}
+dialog form{padding:20px;display:flex;flex-direction:column;gap:12px}
+dialog h3{margin:0;color:var(--teal)}
+dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+dialog input,dialog select{border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-start;margin-top:4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:99;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.loading{text-align:center;color:var(--muted);padding:60px}
+
+@media (max-width:900px){
+  .domains{grid-template-columns:1fr 1fr}
+  .staff-wrap,.two{grid-template-columns:1fr}
+  .s-head h1{font-size:26px}
+  .bar{grid-template-columns:100px 1fr 40px}
+  .search{min-width:0;flex:1}
+}
+@media (max-width:560px){ .domains{grid-template-columns:1fr} .slide{padding:16px} .search{order:9;flex-basis:100%} .grow{display:none} }
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff}
+  .top,.card-actions,.tabs,.editbar,.add,.ed,.noprint{display:none!important}
+  main{padding:0;max-width:none}
+  .slide{box-shadow:none;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="hidden">
+  <div class="login">
+    <div class="hd"><h1>מפת הפיקוח המחוזית</h1><div>כניסה לחברות ההנהלה</div></div>
+    <form id="loginForm">
+      <div id="loginMsg" class="msg hidden"></div>
+      <button class="gbtn" id="gLogin" type="button">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        כניסה עם Google
+      </button>
+      <p style="margin:0;font-size:13px;color:var(--muted);text-align:center">הכניסה פתוחה רק למיילים שנמצאים ברשימת המורשות</p>
+    </form>
+  </div>
+</div>
+
+<div id="noAccess" class="hidden">
+  <div class="login"><div class="hd"><h1>אין הרשאה</h1></div>
+    <form><p style="margin:0">המייל <b id="naEmail"></b> עדיין לא נמצא ברשימת המורשות של מפת הפיקוח.</p>
+    <p style="margin:0">יש לפנות לז'אנה כדי שתוסיף אותך.</p>
+    <button type="button" class="btn" onclick="logout()">יציאה</button></form></div>
+</div>
+
+
+<div id="appView" class="hidden">
+  <header class="top"><div class="top-in">
+    <div class="brand">מפת הפיקוח המחוזית</div>
+    <nav class="nav" id="nav">
+      <button data-v="home">כל המפקחות</button>
+      <button data-v="district">תמונה מחוזית</button>
+      <button data-v="log">יומן שינויים</button>
+      <button data-v="users" id="navUsers" class="hidden">משתמשות</button>
+    </nav>
+    <div class="grow"></div>
+    <div class="years" id="years"></div>
+    <input class="search" id="search" placeholder="חיפוש מפקחת, רשות או שם…">
+    <div class="user"><span id="whoami"></span><button class="link" onclick="logout()">יציאה</button></div>
+  </div></header>
+  <main id="main"><div class="loading">טוען נתונים…</div></main>
+</div>
+
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://nkawacldcviqoxfvashd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_0qfNZRbSwcDsUjbT4nml9A_52BOYj7c";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const YEARS = ['תשפ"ז','תשפ"ח','תשפ"ט'];
+const DOMAINS = [
+  {k:'שפה', c:'#1F4E9E', l:'#E8EEF8'},
+  {k:'הכלה', c:'#5B2D8E', l:'#EFE8F6'},
+  {k:'עולים ודרך חדשה', c:'#8A4A0B', l:'#FBEEDD'},
+  {k:'STEM', c:'#12555B', l:'#E3F0F0'},
+  {k:'קידום בריאות', c:'#1F6B3A', l:'#E4F2E8'},
+];
+const ROLES = ['מדריכה','יועצת','עתודה להדרכה'];
+
+const st = {
+  year: localStorage.getItem('pk_year') || YEARS[0],
+  view: 'home', supId: null, tab: 'card', editing: false, q: '',
+  filterAuth: '', filterDom: '',
+  me: null, isAdmin: false,
+  sups: [], auth: [], staff: [], leads: []
+};
+if (!YEARS.includes(st.year)) st.year = YEARS[0];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const show = id => ['loginView','noAccess','appView'].forEach(v => $('#'+v).classList.toggle('hidden', v!==id));
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2600); }
+const prevYear = y => YEARS[YEARS.indexOf(y)-1] || null;
+
+/* ---------- auth (Google) ---------- */
+$('#gLogin').onclick = async () => {
+  const {error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin + location.pathname, queryParams:{prompt:'select_account'}}});
+  if (error){ const m=$('#loginMsg'); m.textContent='הכניסה נכשלה: '+error.message; m.className='msg err'; }
+};
+async function logout(){ await sb.auth.signOut(); st.me=null; show('loginView'); }
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev==='SIGNED_IN' && session && (!st.me || st.me.id!==session.user.id)) setTimeout(boot, 0);
+});
+
+async function boot(){
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session){ show('loginView'); return; }
+  if (location.hash.includes('access_token')) history.replaceState(null,'',location.pathname);
+  st.me = session.user;
+  const {data:allowed} = await sb.rpc('pk_is_allowed');
+  if (!allowed){ $('#naEmail').textContent = st.me.email; show('noAccess'); return; }
+  const {data:me} = await sb.from('pk_allowed_users').select('*').eq('email', st.me.email.toLowerCase()).maybeSingle();
+  st.isAdmin = !!me?.is_admin;
+  $('#navUsers').classList.toggle('hidden', !st.isAdmin);
+  $('#whoami').textContent = me?.display_name || st.me.email;
+  show('appView');
+  await loadAll();
+  route();
+}
+
+/* ---------- data ---------- */
+async function loadAll(){
+  const q = t => sb.from(t).select('*').range(0, 9999);
+  const [s,a,f,l] = await Promise.all([q('pk_supervisors').order('sort_order').order('name'), q('pk_authorities').order('name'), q('pk_staff').order('name'), q('pk_leads').order('name')]);
+  for (const r of [s,a,f,l]) if (r.error){ toast('שגיאה בטעינה: '+r.error.message); return; }
+  st.sups=s.data; st.auth=a.data; st.staff=f.data; st.leads=l.data;
+}
+const forSup = (arr, sid, y=st.year) => arr.filter(r => r.supervisor_id===sid && r.year===y);
+const sumG = arr => arr.reduce((t,r)=>t+(r.gardens||0),0);
+function isNew(kind, r){
+  const py = prevYear(r.year); if (!py) return false;
+  const arr = {a:st.auth, s:st.staff, l:st.leads}[kind];
+  return !arr.some(x => x.supervisor_id===r.supervisor_id && x.year===py && x.name.trim()===r.name.trim() && (kind!=='l' || x.domain===r.domain));
+}
+async function run(p, okMsg){
+  const {error} = await p;
+  if (error){ toast('שגיאה: '+error.message); return false; }
+  if (okMsg) toast(okMsg);
+  await loadAll(); render(); return true;
+}
+
+/* ---------- routing ---------- */
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  const [v, id] = h.split('/');
+  st.view = ['home','district','log','users','sup'].includes(v) ? v : 'home';
+  st.supId = v==='sup' ? id : null;
+  if (v!=='sup') st.editing = false;
+  render();
+}
+window.addEventListener('hashchange', route);
+$('#nav').onclick = e => { const b=e.target.closest('button'); if (b) location.hash = b.dataset.v; };
+$('#search').oninput = e => { st.q = e.target.value.trim(); if (st.view!=='home') location.hash='home'; else render(); };
+
+function renderYears(){
+  $('#years').innerHTML = YEARS.map(y => `<button class="${y===st.year?'on':''}" data-y='${y}'>${y}</button>`).join('');
+  $('#years').querySelectorAll('button').forEach(b => b.onclick = () => { st.year=b.dataset.y; localStorage.setItem('pk_year', st.year); render(); });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v===st.view || (st.view==='sup' && b.dataset.v==='home')));
+}
+function render(){
+  renderYears();
+  const m = $('#main');
+  ({home:renderHome, district:renderDistrict, log:renderLog, users:renderUsers, sup:renderSup})[st.view](m);
+}
+
+/* ---------- home ---------- */
+function renderHome(m){
+  const allAuth = [...new Set(st.auth.filter(a=>a.year===st.year).map(a=>a.name))].sort((a,b)=>a.localeCompare(b,'he'));
+  const q = st.q;
+  let list = st.sups.filter(s => {
+    const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
+    if (q && !(s.name.includes(q) || A.some(a=>a.name.includes(q)) || S.some(a=>a.name.includes(q)) || L.some(a=>a.name.includes(q)))) return false;
+    if (st.filterAuth && !A.some(a=>a.name===st.filterAuth)) return false;
+    if (st.filterDom && L.some(l=>l.domain===st.filterDom)) return false;
+    return true;
+  });
+  m.innerHTML = `
+    <h2 class="pg">כל המפקחות · ${st.year}</h2>
+    <div class="toolbar">
+      <select id="fAuth"><option value="">כל הרשויות</option>${allAuth.map(a=>`<option ${a===st.filterAuth?'selected':''}>${esc(a)}</option>`).join('')}</select>
+      <select id="fDom"><option value="">כל התחומים</option>${DOMAINS.map(d=>`<option value="${d.k}" ${d.k===st.filterDom?'selected':''}>ללא מובילה ב${d.k}</option>`).join('')}</select>
+      <span style="color:var(--muted);font-size:14px">${list.length} מפקחות</span>
+      <div class="grow"></div>
+      <button class="btn pri" id="addSup">+ מפקחת חדשה</button>
+    </div>
+    <div class="grid">${list.map(s => {
+      const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
+      return `<div class="scard" data-id="${s.id}">
+        <div class="hd"><b>${esc(s.name)}</b></div>
+        <div class="bd">
+          <div class="stats">
+            <div class="stat"><b>${sumG(A)}</b><span>גנים</span></div>
+            <div class="stat"><b>${A.length}</b><span>רשויות</span></div>
+            <div class="stat"><b>${S.filter(x=>x.role!=='יועצת').length}</b><span>מדריכות</span></div>
+            <div class="stat"><b>${S.filter(x=>x.role==='יועצת').length}</b><span>יועצות</span></div>
+          </div>
+          <div class="dots">${DOMAINS.map(d => { const has=L.some(l=>l.domain===d.k); return `<span class="dot" title="${d.k}${has?'':' – אין מובילה'}" style="border-color:${d.c};background:${has?d.c:'#fff'}"></span>`; }).join('')}
+            <span style="font-size:12px;color:var(--muted);margin-inline-start:4px">מובילות תחום</span></div>
+          <div class="auth-mini">${A.map(a=>esc(a.name)).join(' · ') || 'אין רשויות לשנה זו'}</div>
+        </div></div>`;
+    }).join('')}</div>
+    <p style="font-size:13px;color:var(--muted);margin-top:18px">עיגול מלא = יש מובילת תחום · עיגול ריק = אין.  סדר הצבעים: ${DOMAINS.map(d=>`<span style="color:${d.c};font-weight:700">${d.k}</span>`).join(' · ')}</p>`;
+  m.querySelectorAll('.scard').forEach(c => c.onclick = () => location.hash = 'sup/'+c.dataset.id);
+  $('#fAuth').onchange = e => { st.filterAuth = e.target.value; render(); };
+  $('#fDom').onchange = e => { st.filterDom = e.target.value; render(); };
+  $('#addSup').onclick = () => openDlg('מפקחת חדשה', [{k:'name',l:'שם המפקחת',req:true}], async v => {
+    const max = Math.max(0, ...st.sups.map(s=>s.sort_order||0));
+    const {data, error} = await sb.from('pk_supervisors').insert({name:v.name, sort_order:max+1}).select().single();
+    if (error) return toast('שגיאה: '+error.message);
+    await loadAll(); toast('המפקחת נוספה'); location.hash = 'sup/'+data.id;
+  });
+}
+
+/* ---------- supervisor card ---------- */
+const edBtns = (kind, id) => `<span class="ed"><button title="עריכה" data-act="edit" data-k="${kind}" data-id="${id}">✎</button><button class="x" title="מחיקה" data-act="del" data-k="${kind}" data-id="${id}">✕</button></span>`;
+function renderSup(m){
+  const s = st.sups.find(x=>x.id===st.supId);
+  if (!s){ m.innerHTML = '<div class="loading">המפקחת לא נמצאה. <a href="#home">חזרה</a></div>'; return; }
+  const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
+  const py = prevYear(st.year);
+  const empty = !A.length && !S.length && !L.length;
+  const guides = S.filter(x=>x.role!=='יועצת'), couns = S.filter(x=>x.role==='יועצת');
+  const staffChip = x => `<span class="chip light ${isNew('s',x)?'new':''}">${esc(x.name)}${x.role==='עתודה להדרכה'?' <span class="tag-res">עתודה להדרכה</span>':''}${x.seniority_years!=null?` <span class="tag-sen">ותק ${x.seniority_years}</span>`:''}${isNew('s',x)?' <span class="tag-new">חדש</span>':''}${edBtns('s',x.id)}</span>`;
+  m.innerHTML = `
+    <div class="card-actions">
+      <a href="#home" class="btn sm" style="text-decoration:none">→ כל המפקחות</a>
+      <div class="grow"></div>
+      <button class="btn ${st.editing?'rose':'pri'}" id="tglEdit">${st.editing?'✓ סיום עריכה':'✎ עריכה'}</button>
+      ${py?`<button class="btn" id="copyPrev">העתקה מ${py}</button>`:''}
+      <button class="btn" onclick="window.print()">🖨 הדפסה</button>
+    </div>
+    <div class="tabs"><button data-t="card" class="${st.tab==='card'?'on':''}">כרטיס ${st.year}</button><button data-t="cmp" class="${st.tab==='cmp'?'on':''}">השוואת 3 שנים</button></div>
+    ${st.editing && st.tab==='card' ? `<div class="editbar">מצב עריכה · ${st.year}. כל שינוי נשמר מיד ונרשם ביומן. ✎ לעריכה, ✕ למחיקה, "+ הוספה" בכל אזור. <button class="link" id="renSup">שינוי שם המפקחת</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
+    <div id="supBody"></div>`;
+  const body = $('#supBody');
+  if (st.tab==='cmp') body.innerHTML = renderCompare(s);
+  else body.innerHTML = `
+    <div class="slide ${st.editing?'editing':''}">
+      <div class="s-head"><h1>${esc(s.name)}</h1><div>מפקחת · סה"כ ${sumG(A)} גנים · ${A.length} רשויות · ${st.year}</div></div>
+      ${empty?`<div class="empty" style="max-width:520px;margin:0 auto 10px">אין עדיין נתונים לשנה זו${py?` – אפשר להעתיק מ${py} בכפתור למעלה`:''}</div>`:''}
+      <span class="label">רשויות</span>
+      <div class="chips">${A.map(a=>`<span class="chip ${isNew('a',a)?'new':''}">${esc(a.name)} <span class="n">${a.gardens}</span>${isNew('a',a)?' <span class="tag-new">חדש</span>':''}${edBtns('a',a.id)}</span>`).join('')}
+        <button class="add" data-add="a">+ הוספת רשות</button></div>
+      <span class="label">צוות</span>
+      <div class="staff-wrap">
+        <div><div class="grp-h">מדריכות ומובילות</div><div class="chips">${guides.map(staffChip).join('')}<button class="add" data-add="s" data-role="מדריכה">+ הוספה</button></div></div>
+        <div><div class="grp-h">יועצות</div><div class="chips">${couns.map(staffChip).join('')}<button class="add" data-add="s" data-role="יועצת">+ הוספה</button></div></div>
+      </div>
+      <span class="label">מובילות תחום</span>
+      <div class="domains">${DOMAINS.map(d => { const ls = L.filter(l=>l.domain===d.k); return `
+        <div><div class="dom-h" style="background:${d.c}">${d.k}</div><div class="dom-b">
+          ${ls.length ? ls.map(l=>`<div class="lead ${isNew('l',l)?'new':''}" style="background:${d.l};${isNew('l',l)?`border-color:${d.c}`:''}">
+            <div>${esc(l.name)}${isNew('l',l)?' <span class="tag-new">חדש</span>':''}</div>
+            <div class="g" style="color:${d.c}">גננות: ${l.gardens ?? '—'}</div>${edBtns('l',l.id)}</div>`).join('') : `<div class="empty">—</div>`}
+          <button class="add" data-add="l" data-dom="${d.k}">+ הוספה</button>
+        </div></div>`; }).join('')}</div>
+      <p style="font-size:12.5px;color:var(--muted);margin:18px 0 0;text-align:center">מסגרת מקווקוות עם "חדש" = לא הופיע ב${py||'שנה הקודמת'}</p>
+    </div>`;
+
+  m.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { st.tab=b.dataset.t; render(); });
+  $('#tglEdit').onclick = () => { st.editing=!st.editing; st.tab='card'; render(); };
+  if ($('#copyPrev')) $('#copyPrev').onclick = () => copyPrev(s, py, empty);
+  if ($('#renSup')) $('#renSup').onclick = () => openDlg('שינוי שם', [{k:'name',l:'שם המפקחת',v:s.name,req:true}], v => run(sb.from('pk_supervisors').update({name:v.name}).eq('id',s.id), 'השם עודכן'));
+  if ($('#delSup')) $('#delSup').onclick = async () => {
+    if (!confirm(`למחוק את ${s.name} וכל הנתונים שלה בכל השנים? לא ניתן לבטל.`)) return;
+    const {error} = await sb.from('pk_supervisors').delete().eq('id', s.id);
+    if (error) return toast('שגיאה: '+error.message);
+    await loadAll(); toast('המפקחת נמחקה'); location.hash='home';
+  };
+  body.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.add) return addItem(s, b.dataset.add, b.dataset);
+    if (b.dataset.act==='edit') return editItem(b.dataset.k, b.dataset.id);
+    if (b.dataset.act==='del') return delItem(b.dataset.k, b.dataset.id);
+  };
+}
+const TBL = {a:'pk_authorities', s:'pk_staff', l:'pk_leads'};
+const fieldsFor = (k, r={}, extra={}) => ({
+  a: [{k:'name',l:'שם הרשות',v:r.name,req:true},{k:'gardens',l:'מספר גנים',v:r.gardens??'',type:'number',req:true}],
+  s: [{k:'name',l:'שם',v:r.name,req:true},{k:'role',l:'תפקיד',v:r.role||extra.role||'מדריכה',opts:ROLES},{k:'seniority_years',l:'ותק בהדרכה (שנים)',v:r.seniority_years??'',type:'number'}],
+  l: [{k:'domain',l:'תחום',v:r.domain||extra.dom||'שפה',opts:DOMAINS.map(d=>d.k)},{k:'name',l:'שם המובילה',v:r.name,req:true},{k:'gardens',l:'מספר גננות',v:r.gardens??'',type:'number'}],
+})[k];
+const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום'};
+function clean(v){ for (const k of ['gardens','seniority_years']) if (k in v) v[k] = v[k]==='' ? null : parseInt(v[k],10); if ('gardens' in v && v.gardens==null && v._req_g) v.gardens=0; return v; }
+function addItem(s, k, ds){
+  openDlg(`הוספת ${titles[k]} · ${st.year}`, fieldsFor(k, {}, ds), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:st.year}), 'נוסף בהצלחה'));
+}
+function editItem(k, id){
+  const r = ({a:st.auth, s:st.staff, l:st.leads})[k].find(x=>x.id===id);
+  openDlg(`עריכת ${titles[k]}`, fieldsFor(k, r), v => run(sb.from(TBL[k]).update(clean(v)).eq('id', id), 'נשמר'));
+}
+function delItem(k, id){
+  const r = ({a:st.auth, s:st.staff, l:st.leads})[k].find(x=>x.id===id);
+  if (!confirm(`למחוק את "${r.name}" מ${st.year}?`)) return;
+  run(sb.from(TBL[k]).delete().eq('id', id), 'נמחק');
+}
+async function copyPrev(s, py, empty){
+  if (!empty){ alert(`ב${st.year} כבר יש נתונים למפקחת הזו. ההעתקה אפשרית רק לשנה ריקה, כדי לא ליצור כפילויות.`); return; }
+  const A = forSup(st.auth, s.id, py), S = forSup(st.staff, s.id, py), L = forSup(st.leads, s.id, py);
+  if (!A.length && !S.length && !L.length) return toast(`אין נתונים ב${py}`);
+  if (!confirm(`להעתיק ${A.length} רשויות, ${S.length} אנשי צוות ו-${L.length} מובילות מ${py} ל${st.year}?`)) return;
+  const y = st.year, sid = s.id;
+  const strip = (arr, keys) => arr.map(r => Object.fromEntries([['supervisor_id',sid],['year',y],...keys.map(k=>[k,r[k]])]));
+  const ps = [];
+  if (A.length) ps.push(sb.from('pk_authorities').insert(strip(A,['name','gardens'])));
+  if (S.length) ps.push(sb.from('pk_staff').insert(strip(S,['name','role','seniority_years','notes'])));
+  if (L.length) ps.push(sb.from('pk_leads').insert(strip(L,['domain','name','gardens'])));
+  const res = await Promise.all(ps); const err = res.find(r=>r.error);
+  if (err) toast('שגיאה: '+err.error.message); else toast('הועתק בהצלחה');
+  await loadAll(); render();
+}
+function renderCompare(s){
+  const names = [...new Set(st.auth.filter(a=>a.supervisor_id===s.id).map(a=>a.name))];
+  const g = (n,y) => { const r = st.auth.find(a=>a.supervisor_id===s.id && a.year===y && a.name===n); return r ? r.gardens : null; };
+  const tot = y => sumG(forSup(st.auth, s.id, y));
+  const diff = (arr, key) => YEARS.slice(1).map(y => {
+    const p = prevYear(y), cur = forSup(arr, s.id, y), prv = forSup(arr, s.id, p);
+    const kf = key; const ks = new Set(prv.map(kf)), kc = new Set(cur.map(kf));
+    const add = cur.filter(r=>!ks.has(kf(r))), rem = prv.filter(r=>!kc.has(kf(r)));
+    return `<tr><td><b>${p} ← ${y}</b></td><td>${add.map(r=>`<span class="diff-add">+ ${esc(r.name)}${r.domain?` (${r.domain})`:''}</span>`).join('<br>')||'—'}</td><td>${rem.map(r=>`<span class="diff-rem">${esc(r.name)}${r.domain?` (${r.domain})`:''}</span>`).join('<br>')||'—'}</td></tr>`;
+  }).join('');
+  return `<div class="slide">
+    <div class="s-head"><h1>${esc(s.name)}</h1><div>השוואה בין השנים</div></div>
+    <div class="panel"><h3>גנים לפי רשות</h3><table><tr><th>רשות</th>${YEARS.map(y=>`<th>${y}</th>`).join('')}</tr>
+      ${names.map(n=>`<tr><td>${esc(n)}</td>${YEARS.map(y=>{const v=g(n,y);return `<td>${v??'<span style="color:#C9A3B2">—</span>'}</td>`}).join('')}</tr>`).join('')}
+      <tr><td><b>סה"כ</b></td>${YEARS.map(y=>`<td><b>${tot(y)}</b></td>`).join('')}</tr></table></div>
+    <div class="two">
+      <div class="panel"><h3>שינויים בצוות</h3><table><tr><th>מעבר</th><th>נוספו</th><th>יצאו</th></tr>${diff(st.staff, r=>r.name)}</table></div>
+      <div class="panel"><h3>שינויים במובילות תחום</h3><table><tr><th>מעבר</th><th>נוספו</th><th>יצאו</th></tr>${diff(st.leads, r=>r.name+'|'+r.domain)}</table></div>
+    </div></div>`;
+}
+
+/* ---------- district ---------- */
+function renderDistrict(m){
+  const y = st.year, py = prevYear(y);
+  const A = st.auth.filter(a=>a.year===y), S = st.staff.filter(a=>a.year===y), L = st.leads.filter(a=>a.year===y);
+  const k = (val, prevVal) => prevVal==null ? '' : (val===prevVal ? `<small style="color:var(--muted)">ללא שינוי מ${py}</small>` : `<small class="${val>prevVal?'up':'down'}">${val>prevVal?'▲':'▼'} ${Math.abs(val-prevVal)} לעומת ${py}</small>`);
+  const P = py ? {A:st.auth.filter(a=>a.year===py), S:st.staff.filter(a=>a.year===py), L:st.leads.filter(a=>a.year===py)} : null;
+  const activeSups = st.sups.filter(s => A.some(a=>a.supervisor_id===s.id) || S.some(a=>a.supervisor_id===s.id));
+  const kp = [
+    ['מפקחות', activeSups.length, null],
+    ['גנים', sumG(A), P&&sumG(P.A)],
+    ['רשויות (ייחודיות)', new Set(A.map(a=>a.name)).size, P&&new Set(P.A.map(a=>a.name)).size],
+    ['מדריכות', S.filter(x=>x.role!=='יועצת').length, P&&P.S.filter(x=>x.role!=='יועצת').length],
+    ['יועצות', S.filter(x=>x.role==='יועצת').length, P&&P.S.filter(x=>x.role==='יועצת').length],
+    ['מובילות תחום', L.length, P&&P.L.length],
+  ];
+  const per = st.sups.map(s => ({s, g:sumG(A.filter(a=>a.supervisor_id===s.id))})).sort((a,b)=>b.g-a.g);
+  const maxG = Math.max(1, ...per.map(p=>p.g));
+  const tY = YEARS.map(yy => sumG(st.auth.filter(a=>a.year===yy))); const maxT = Math.max(1,...tY);
+  const authAgg = {}; A.forEach(a => { (authAgg[a.name] ??= {g:0, s:[]}); authAgg[a.name].g += a.gardens; authAgg[a.name].s.push(st.sups.find(s=>s.id===a.supervisor_id)?.name); });
+  const authRows = Object.entries(authAgg).sort((a,b)=>b[1].g-a[1].g);
+  const domTotals = DOMAINS.map(d => L.filter(l=>l.domain===d.k).length);
+  m.innerHTML = `
+    <h2 class="pg">תמונה מחוזית · ${y}</h2>
+    <div class="kpis">${kp.map(([l,v,p])=>`<div class="kpi"><b>${v}</b><span>${l}</span>${k(v,p)}</div>`).join('')}</div>
+    <div class="two">
+      <div class="panel"><h3>גנים לפי מפקחת</h3><div class="bars">${per.map(p=>`<div class="bar" data-id="${p.s.id}"><span>${esc(p.s.name)}</span><div class="tr"><div class="fl" style="width:${p.g/maxG*100}%"></div></div><b>${p.g}</b></div>`).join('')}</div></div>
+      <div>
+        <div class="panel"><h3>סה"כ גנים לאורך 3 השנים</h3><div class="trend">${YEARS.map((yy,i)=>`<div><b>${tY[i]}</b><i style="height:${tY[i]/maxT*140}px;${yy===y?'':'opacity:.45'}"></i><span>${yy}</span></div>`).join('')}</div></div>
+        <div class="panel"><h3>מובילות תחום לפי תחום</h3>${DOMAINS.map((d,i)=>`<div class="bar" style="cursor:default"><span style="color:${d.c};font-weight:700">${d.k}</span><div class="tr"><div class="fl" style="background:${d.c};width:${domTotals[i]/Math.max(1,...domTotals)*100}%"></div></div><b>${domTotals[i]}</b></div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="panel"><h3>כיסוי מובילות תחום (מספר מובילות לכל מפקחת)</h3><div class="scroll">
+      <table class="mx"><tr><th>מפקחת</th>${DOMAINS.map(d=>`<th style="color:${d.c};text-align:center">${d.k}</th>`).join('')}</tr>
+      ${st.sups.map(s=>`<tr><td><a href="#sup/${s.id}">${esc(s.name)}</a></td>${DOMAINS.map(d=>{const n=L.filter(l=>l.supervisor_id===s.id && l.domain===d.k).length; return n?`<td class="c" style="background:${d.l};color:${d.c}">${n}</td>`:`<td class="c zero">0</td>`}).join('')}</tr>`).join('')}
+      </table></div></div>
+    <div class="panel"><h3>רשויות במחוז (${authRows.length})</h3><div class="scroll">
+      <table><tr><th>רשות</th><th>גנים</th><th>מפקחות</th></tr>
+      ${authRows.map(([n,v])=>`<tr><td>${esc(n)}</td><td><b>${v.g}</b></td><td>${v.s.map(esc).join(' · ')}</td></tr>`).join('')}</table></div></div>`;
+  m.querySelectorAll('.bar[data-id]').forEach(b => b.onclick = () => location.hash='sup/'+b.dataset.id);
+}
+
+/* ---------- log ---------- */
+async function renderLog(m){
+  m.innerHTML = `<h2 class="pg">יומן שינויים</h2><div class="panel"><div class="loading">טוען…</div></div>`;
+  const {data, error} = await sb.from('pk_change_log').select('*').order('created_at',{ascending:false}).limit(300);
+  if (error) return toast(error.message);
+  const fmt = d => new Date(d).toLocaleString('he-IL',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  m.querySelector('.panel').innerHTML = data.length ? `<div class="scroll" style="max-height:none"><table><tr><th>מתי</th><th>מי</th><th>מפקחת</th><th>פעולה</th><th>פירוט</th></tr>
+    ${data.map(r=>`<tr class="log-row"><td>${fmt(r.created_at)}</td><td>${esc(r.user_email)}</td><td>${esc(r.supervisor_name)}</td><td>${esc(r.action)}</td><td>${esc(r.summary)}</td></tr>`).join('')}</table></div>` : '<p style="margin:0;color:var(--muted)">עדיין אין שינויים. כל עריכה באתר תופיע כאן.</p>';
+}
+
+/* ---------- users ---------- */
+async function renderUsers(m){
+  if (!st.isAdmin){ m.innerHTML='<div class="loading">אין הרשאה</div>'; return; }
+  const {data} = await sb.from('pk_allowed_users').select('*').order('added_at');
+  m.innerHTML = `<h2 class="pg">משתמשות מורשות</h2>
+    <p class="sub">רק מי שברשימה יכולה לראות ולערוך את מפת הפיקוח. אחרי ההוספה, היא נכנסת לאתר בלחיצה על "כניסה עם Google" עם אותו חשבון Google.</p>
+    <div class="panel"><table><tr><th>מייל</th><th>שם</th><th>מנהלת</th><th></th></tr>
+    ${data.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.display_name)}</td><td>${u.is_admin?'✓':''}</td>
+      <td>${u.email===st.me.email.toLowerCase()?'<span style="color:var(--muted);font-size:13px">זו את</span>':`<button class="btn sm" data-adm="${esc(u.email)}" data-v="${u.is_admin?0:1}">${u.is_admin?'הסרת ניהול':'הפיכה למנהלת'}</button> <button class="btn sm danger" data-del="${esc(u.email)}">הסרה</button>`}</td></tr>`).join('')}
+    </table><div style="margin-top:14px"><button class="btn pri" id="addU">+ הוספת משתמשת</button></div></div>`;
+  $('#addU').onclick = () => openDlg('הוספת משתמשת', [{k:'email',l:'מייל',type:'email',req:true},{k:'display_name',l:'שם לתצוגה',req:true}], async v => {
+    const {error} = await sb.from('pk_allowed_users').insert({email:v.email.trim().toLowerCase(), display_name:v.display_name});
+    if (error) toast('שגיאה: '+error.message); else { toast('נוספה'); render(); }
+  });
+  m.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('להסיר את '+b.dataset.del+'?')) return; await sb.from('pk_allowed_users').delete().eq('email', b.dataset.del); toast('הוסרה'); render(); });
+  m.querySelectorAll('[data-adm]').forEach(b => b.onclick = async () => { await sb.from('pk_allowed_users').update({is_admin: b.dataset.v==='1'}).eq('email', b.dataset.adm); render(); });
+}
+
+/* ---------- dialog ---------- */
+function openDlg(title, fields, onSave){
+  const f = $('#dlgForm');
+  f.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(x => x.opts
+    ? `<label>${x.l}<select name="${x.k}">${x.opts.map(o=>`<option ${o===x.v?'selected':''}>${o}</option>`).join('')}</select></label>`
+    : `<label>${x.l}<input name="${x.k}" type="${x.type||'text'}" ${x.type==='number'?'min="0" inputmode="numeric"':''} value="${esc(x.v??'')}" ${x.req?'required':''}></label>`).join('')
+    + `<div class="dlg-btns"><button class="btn pri" value="ok">שמירה</button><button class="btn" value="cancel" formnovalidate>ביטול</button></div>`;
+  const d = $('#dlg'); d.showModal(); f.querySelector('input,select')?.focus();
+  f.onsubmit = async e => {
+    if (e.submitter?.value==='cancel') return;
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(f)); d.close(); await onSave(v);
+  };
+}
+
+boot();
+</script>
+</body>
+</html>
