@@ -127,6 +127,19 @@ h2.pg{margin:4px 0 16px;font-size:24px}
 .tri{font-size:13px;color:var(--muted)}
 .tri b{color:var(--teal)}
 @media (max-width:1000px){ .ycols{grid-template-columns:1fr} }
+.dom-legend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#fff;border-radius:14px;padding:12px 16px;margin:-4px 0 16px;box-shadow:0 2px 10px rgba(138,42,74,.07);font-size:16px}
+.dl-title{font-weight:700;color:var(--rose)}
+.dl-item{display:inline-flex;align-items:center;gap:7px}
+.dl-dot{width:20px;height:20px;border-radius:50%;border:3px solid;display:inline-block}
+.dl-sep{width:1px;height:24px;background:var(--line)}
+.scard .dot{width:16px;height:16px}
+.ilist{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.irow{display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:4px 8px;font-size:13.5px;width:100%}
+.irow.new{border-style:dashed;border-color:#C98A3A;background:#FFF4E2}
+.irow.gone{color:#B9A9B0;text-decoration:line-through;background:#FAF6F8;border-style:dotted}
+.st-b{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.i-n{flex:1}.i-a{color:var(--muted);font-size:12.5px}
+.irow .ed{margin-inline-start:auto}
 /* tables & dashboard */
 .panel{background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(138,42,74,.08);padding:18px;margin-bottom:16px}
 .panel h3{margin:0 0 12px;font-size:18px}
@@ -258,13 +271,15 @@ const DOMAINS = [
   {k:'קידום בריאות', c:'#1F6B3A', l:'#E4F2E8'},
 ];
 const ROLES = ['מדריכה','יועצת','עתודה להדרכה'];
+const SP_ST = {'פעיל':['#E4F2E8','#1F6B3A'],'בהקמה':['#FBEEDD','#8A4A0B'],'מתוכנן':['#EEF0F2','#555F6B']};
+const CL_ST = {'בהכנה':['#EEF0F2','#555F6B'],'הוגש':['#E8EEF8','#1F4E9E'],'אושר':['#E4F2E8','#1F6B3A'],'נדחה':['#FDECEC','#A32D2D']};
 
 const st = {
   year: localStorage.getItem('pk_year') || YEARS[0],
   view: 'home', supId: null, tab: 'card', editing: false, q: '',
   filterAuth: '', filterDom: '',
   me: null, isAdmin: false,
-  sups: [], auth: [], staff: [], leads: []
+  sups: [], auth: [], staff: [], leads: [], spaces: [], calls: []
 };
 if (!YEARS.includes(st.year)) st.year = YEARS[0];
 
@@ -303,15 +318,16 @@ async function boot(){
 /* ---------- data ---------- */
 async function loadAll(){
   const q = t => sb.from(t).select('*').range(0, 9999);
-  const [s,a,f,l] = await Promise.all([q('pk_supervisors').order('sort_order').order('name'), q('pk_authorities').order('name'), q('pk_staff').order('name'), q('pk_leads').order('name')]);
-  for (const r of [s,a,f,l]) if (r.error){ toast('שגיאה בטעינה: '+r.error.message); return; }
-  st.sups=s.data; st.auth=a.data; st.staff=f.data; st.leads=l.data;
+  const [s,a,f,l,sp,cl] = await Promise.all([q('pk_supervisors').order('sort_order').order('name'), q('pk_authorities').order('name'), q('pk_staff').order('name'), q('pk_leads').order('name'), q('pk_stem_spaces').order('name'), q('pk_calls').order('name')]);
+  for (const r of [s,a,f,l,sp,cl]) if (r.error){ toast('שגיאה בטעינה: '+r.error.message); return; }
+  st.sups=s.data; st.auth=a.data; st.staff=f.data; st.leads=l.data; st.spaces=sp.data; st.calls=cl.data;
 }
+const ARR = () => ({a:st.auth, s:st.staff, l:st.leads, m:st.spaces, c:st.calls});
 const forSup = (arr, sid, y=st.year) => arr.filter(r => r.supervisor_id===sid && r.year===y);
 const sumG = arr => arr.reduce((t,r)=>t+(r.gardens||0),0);
 function isNew(kind, r){
   const py = prevYear(r.year); if (!py) return false;
-  const arr = {a:st.auth, s:st.staff, l:st.leads}[kind];
+  const arr = ARR()[kind];
   return !arr.some(x => x.supervisor_id===r.supervisor_id && x.year===py && x.name.trim()===r.name.trim() && (kind!=='l' || x.domain===r.domain));
 }
 async function run(p, okMsg){
@@ -352,13 +368,20 @@ function renderHome(m){
   const q = st.q;
   let list = st.sups.filter(s => {
     const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
-    if (q && !(s.name.includes(q) || A.some(a=>a.name.includes(q)) || S.some(a=>a.name.includes(q)) || L.some(a=>a.name.includes(q)))) return false;
+    if (q && !(s.name.includes(q) || [A,S,L,forSup(st.spaces,s.id),forSup(st.calls,s.id)].some(arr=>arr.some(a=>a.name.includes(q))))) return false;
     if (st.filterAuth && !A.some(a=>a.name===st.filterAuth)) return false;
     if (st.filterDom && L.some(l=>l.domain===st.filterDom)) return false;
     return true;
   });
   m.innerHTML = `
     <h2 class="pg">כל המפקחות · ${st.year}</h2>
+    <div class="dom-legend">
+      <span class="dl-title">מקרא מובילות תחום:</span>
+      ${DOMAINS.map(d=>`<span class="dl-item"><span class="dl-dot" style="background:${d.c};border-color:${d.c}"></span><b style="color:${d.c}">${d.k}</b></span>`).join('')}
+      <span class="dl-sep"></span>
+      <span class="dl-item"><span class="dl-dot" style="background:#777;border-color:#777"></span>עיגול מלא = יש מובילה</span>
+      <span class="dl-item"><span class="dl-dot" style="background:#fff;border-color:#777"></span>עיגול ריק = אין מובילה</span>
+    </div>
     <div class="toolbar">
       <select id="fAuth"><option value="">כל הרשויות</option>${allAuth.map(a=>`<option ${a===st.filterAuth?'selected':''}>${esc(a)}</option>`).join('')}</select>
       <select id="fDom"><option value="">כל התחומים</option>${DOMAINS.map(d=>`<option value="${d.k}" ${d.k===st.filterDom?'selected':''}>ללא מובילה ב${d.k}</option>`).join('')}</select>
@@ -379,6 +402,7 @@ function renderHome(m){
           </div>
           <div class="dots">${DOMAINS.map(d => { const has=L.some(l=>l.domain===d.k); return `<span class="dot" title="${d.k}${has?'':' – אין מובילה'}" style="border-color:${d.c};background:${has?d.c:'#fff'}"></span>`; }).join('')}
             <span style="font-size:12px;color:var(--muted);margin-inline-start:4px">מובילות תחום</span></div>
+          <div class="tri">מרחבי STEM: <b>${forSup(st.spaces,s.id).length}</b> · קולות קוראים: <b>${forSup(st.calls,s.id).length}</b>${forSup(st.calls,s.id).some(c=>c.status==='אושר')?` (אושרו ${forSup(st.calls,s.id).filter(c=>c.status==='אושר').length})`:''}</div>
           <div class="tri">גנים לפי שנה: ${YEARS.map(y=>`<b>${sumG(forSup(st.auth,s.id,y))}</b>`).join(' → ')}</div>
           <div class="auth-mini">${A.map(a=>esc(a.name)).join(' · ') || 'אין רשויות לשנה זו'}</div>
         </div></div>`;
@@ -405,7 +429,11 @@ function goneItems(arr, s, y, keyf){
 const kA = r => r.name.trim(), kS = r => r.name.trim(), kL = r => r.name.trim()+'|'+r.domain;
 function yearCol(s, y){
   const A = forSup(st.auth, s.id, y), S = forSup(st.staff, s.id, y), L = forSup(st.leads, s.id, y);
-  const py = prevYear(y), empty = !A.length && !S.length && !L.length;
+  const M = forSup(st.spaces, s.id, y), C = forSup(st.calls, s.id, y);
+  const py = prevYear(y), empty = !A.length && !S.length && !L.length && !M.length && !C.length;
+  const gM = goneItems(st.spaces, s, y, kA), gC = goneItems(st.calls, s, y, kA);
+  const irow = (k, map) => r => { const [bg,fg] = map[r.status]||['#eee','#555']; return `<div class="irow ${isNew(k,r)?'new':''}"><span class="st-b" style="background:${bg};color:${fg}">${esc(r.status)}</span><span class="i-n">${esc(r.name)}${r.authority?` <span class="i-a">· ${esc(r.authority)}</span>`:''}</span>${edBtns(k,r.id)}</div>`; };
+  const goneRows = arr => arr.map(r=>`<div class="irow gone">${esc(r.name)}</div>`).join('');
   const pA = py ? forSup(st.auth, s.id, py) : [];
   const gA = goneItems(st.auth, s, y, kA), gS = goneItems(st.staff, s, y, kS), gL = goneItems(st.leads, s, y, kL);
   const tot = sumG(A), ptot = py ? sumG(pA) : null;
@@ -433,6 +461,12 @@ function yearCol(s, y){
         ${!ls.length && !gl.length ? '<span class="dash">—</span>' : ''}
         <button class="add" data-add="l" data-dom="${d.k}" data-y='${y}'>+</button>
       </div></div>`; }).join('')}</div>
+    <span class="label sm">מרחב STEM</span>
+    <div class="ilist">${M.map(irow('m', SP_ST)).join('')}${goneRows(gM)}${!M.length && !gM.length ? '<span class="dash">—</span>' : ''}
+      <button class="add" data-add="m" data-y='${y}'>+ מרחב</button></div>
+    <span class="label sm">קולות קוראים</span>
+    <div class="ilist">${C.map(irow('c', CL_ST)).join('')}${goneRows(gC)}${!C.length && !gC.length ? '<span class="dash">—</span>' : ''}
+      <button class="add" data-add="c" data-y='${y}'>+ קול קורא</button></div>
   </div>`;
 }
 function renderSup(m){
@@ -469,39 +503,44 @@ function renderSup(m){
     if (b.dataset.act==='del') return delItem(b.dataset.k, b.dataset.id);
   };
 }
-const TBL = {a:'pk_authorities', s:'pk_staff', l:'pk_leads'};
+const TBL = {a:'pk_authorities', s:'pk_staff', l:'pk_leads', m:'pk_stem_spaces', c:'pk_calls'};
 const fieldsFor = (k, r={}, extra={}) => ({
   a: [{k:'name',l:'שם הרשות',v:r.name,req:true},{k:'gardens',l:'מספר גנים',v:r.gardens??'',type:'number',req:true}],
   s: [{k:'name',l:'שם',v:r.name,req:true},{k:'role',l:'תפקיד',v:r.role||extra.role||'מדריכה',opts:ROLES},{k:'seniority_years',l:'ותק בהדרכה (שנים)',v:r.seniority_years??'',type:'number'}],
   l: [{k:'domain',l:'תחום',v:r.domain||extra.dom||'שפה',opts:DOMAINS.map(d=>d.k)},{k:'name',l:'שם המובילה',v:r.name,req:true},{k:'gardens',l:'מספר גננות',v:r.gardens??'',type:'number'}],
+  m: [{k:'name',l:'שם / מיקום המרחב',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'פעיל',opts:Object.keys(SP_ST)}],
+  c: [{k:'name',l:'שם הקול הקורא',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'בהכנה',opts:Object.keys(CL_ST)}],
 })[k];
-const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום'};
-function clean(v){ for (const k of ['gardens','seniority_years']) if (k in v) v[k] = v[k]==='' ? null : parseInt(v[k],10); return v; }
+function authOpts(sid, y, cur){ const s = new Set(['', ...forSup(st.auth, sid, y).map(a=>a.name)]); if (cur) s.add(cur); return [...s]; }
+const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום', m:'מרחב STEM', c:'קול קורא'};
+function clean(v){ if ('authority' in v && v.authority==='') v.authority = null; for (const k of ['gardens','seniority_years']) if (k in v) v[k] = v[k]==='' ? null : parseInt(v[k],10); return v; }
 function addItem(s, k, ds){
   const y = ds.y || YEARS[0];
-  openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, ds), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:y}), 'נוסף'));
+  openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, {...ds, sid:s.id}), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:y}), 'נוסף'));
 }
 function editItem(k, id){
-  const r = ({a:st.auth, s:st.staff, l:st.leads})[k].find(x=>x.id===id);
+  const r = ARR()[k].find(x=>x.id===id);
   openDlg(`עריכת ${titles[k]} · ${r.year}`, fieldsFor(k, r), v => run(sb.from(TBL[k]).update(clean(v)).eq('id', id), 'נשמר'));
 }
 function delItem(k, id){
-  const r = ({a:st.auth, s:st.staff, l:st.leads})[k].find(x=>x.id===id);
+  const r = ARR()[k].find(x=>x.id===id);
   if (!confirm(`למחוק את "${r.name}" מ${r.year}? (בשנים האחרות זה לא ישתנה)`)) return;
   run(sb.from(TBL[k]).delete().eq('id', id), 'נמחק');
 }
 async function copyPrev(s, y){
   const py = prevYear(y);
-  const A = forSup(st.auth, s.id, py), S = forSup(st.staff, s.id, py), L = forSup(st.leads, s.id, py);
-  if (forSup(st.auth, s.id, y).length || forSup(st.staff, s.id, y).length || forSup(st.leads, s.id, y).length) return toast(`ב${y} כבר יש נתונים`);
-  if (!A.length && !S.length && !L.length) return toast(`אין נתונים ב${py}`);
-  if (!confirm(`להעתיק ${A.length} רשויות, ${S.length} אנשי צוות ו-${L.length} מובילות מ${py} ל${y}?`)) return;
+  const A = forSup(st.auth, s.id, py), S = forSup(st.staff, s.id, py), L = forSup(st.leads, s.id, py), M = forSup(st.spaces, s.id, py), C = forSup(st.calls, s.id, py);
+  if (['auth','staff','leads','spaces','calls'].some(t => forSup(st[t], s.id, y).length)) return toast(`ב${y} כבר יש נתונים`);
+  if (!A.length && !S.length && !L.length && !M.length && !C.length) return toast(`אין נתונים ב${py}`);
+  if (!confirm(`להעתיק ${A.length} רשויות, ${S.length} אנשי צוות, ${L.length} מובילות, ${M.length} מרחבי STEM ו-${C.length} קולות קוראים מ${py} ל${y}?`)) return;
   const sid = s.id;
   const strip = (arr, keys) => arr.map(r => Object.fromEntries([['supervisor_id',sid],['year',y],...keys.map(k=>[k,r[k]])]));
   const ps = [];
   if (A.length) ps.push(sb.from('pk_authorities').insert(strip(A,['name','gardens'])));
   if (S.length) ps.push(sb.from('pk_staff').insert(strip(S,['name','role','seniority_years','notes'])));
   if (L.length) ps.push(sb.from('pk_leads').insert(strip(L,['domain','name','gardens'])));
+  if (M.length) ps.push(sb.from('pk_stem_spaces').insert(strip(M,['name','authority','status'])));
+  if (C.length) ps.push(sb.from('pk_calls').insert(strip(C,['name','authority','status'])));
   const res = await Promise.all(ps); const err = res.find(r=>r.error);
   if (err) toast('שגיאה: '+err.error.message); else toast('הועתק');
   await loadAll(); render();
@@ -521,6 +560,9 @@ function renderDistrict(m){
     ['מדריכות', S.filter(x=>x.role!=='יועצת').length, P&&P.S.filter(x=>x.role!=='יועצת').length],
     ['יועצות', S.filter(x=>x.role==='יועצת').length, P&&P.S.filter(x=>x.role==='יועצת').length],
     ['מובילות תחום', L.length, P&&P.L.length],
+    ['מרחבי STEM', st.spaces.filter(x=>x.year===y).length, P&&st.spaces.filter(x=>x.year===py).length],
+    ['קולות קוראים', st.calls.filter(x=>x.year===y).length, P&&st.calls.filter(x=>x.year===py).length],
+    ['קולות קוראים שאושרו', st.calls.filter(x=>x.year===y&&x.status==='אושר').length, P&&st.calls.filter(x=>x.year===py&&x.status==='אושר').length],
   ];
   const per = st.sups.map(s => ({s, g:sumG(A.filter(a=>a.supervisor_id===s.id))})).sort((a,b)=>b.g-a.g);
   const maxG = Math.max(1, ...per.map(p=>p.g));
@@ -580,7 +622,7 @@ async function renderUsers(m){
 function openDlg(title, fields, onSave){
   const f = $('#dlgForm');
   f.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(x => x.opts
-    ? `<label>${x.l}<select name="${x.k}">${x.opts.map(o=>`<option ${o===x.v?'selected':''}>${o}</option>`).join('')}</select></label>`
+    ? `<label>${x.l}<select name="${x.k}">${x.opts.map(o=>`<option value="${esc(o)}" ${o===x.v?'selected':''}>${esc(o)||'— ללא —'}</option>`).join('')}</select></label>`
     : `<label>${x.l}<input name="${x.k}" type="${x.type||'text'}" ${x.type==='number'?'min="0" inputmode="numeric"':''} value="${esc(x.v??'')}" ${x.req?'required':''}></label>`).join('')
     + `<div class="dlg-btns"><button class="btn pri" value="ok">שמירה</button><button class="btn" value="cancel" formnovalidate>ביטול</button></div>`;
   const d = $('#dlg'); d.showModal(); f.querySelector('input,select')?.focus();
