@@ -138,7 +138,7 @@ h2.pg{margin:4px 0 16px;font-size:24px}
 .irow.new{border-style:dashed;border-color:#C98A3A;background:#FFF4E2}
 .irow.gone{color:#B9A9B0;text-decoration:line-through;background:#FAF6F8;border-style:dotted}
 .st-b{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
-.i-n{flex:1}.i-src{color:var(--teal);font-size:12px}.i-a{color:var(--muted);font-size:12.5px}
+.i-n{flex:1}.i-det{margin:4px 0 0;padding-inline-start:16px;font-size:12.5px;color:#5E5560;line-height:1.55}.i-src{color:var(--teal);font-size:12px}.i-a{color:var(--muted);font-size:12.5px}
 .irow .ed{margin-inline-start:auto}
 /* tables & dashboard */
 .panel{background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(138,42,74,.08);padding:18px;margin-bottom:16px}
@@ -187,6 +187,7 @@ dialog::backdrop{background:rgba(43,34,48,.35)}
 dialog form{padding:20px;display:flex;flex-direction:column;gap:12px}
 dialog h3{margin:0;color:var(--teal)}
 dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+dialog textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;font-size:14px;resize:vertical}
 dialog input,dialog select{border:1px solid var(--line);border-radius:10px;padding:9px 11px}
 .dlg-btns{display:flex;gap:8px;justify-content:flex-start;margin-top:4px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:99;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -402,7 +403,7 @@ function renderHome(m){
           </div>
           <div class="dots">${DOMAINS.map(d => { const has=L.some(l=>l.domain===d.k); return `<span class="dot" title="${d.k}${has?'':' – אין מובילה'}" style="border-color:${d.c};background:${has?d.c:'#fff'}"></span>`; }).join('')}
             <span style="font-size:12px;color:var(--muted);margin-inline-start:4px">מובילות תחום</span></div>
-          <div class="tri">מרחבי STEM: <b>${forSup(st.spaces,s.id).length}</b> · קולות קוראים: <b>${forSup(st.calls,s.id).length}</b>${forSup(st.calls,s.id).some(c=>c.status==='אושר')?` (אושרו ${forSup(st.calls,s.id).filter(c=>c.status==='אושר').length})`:''}</div>
+          <div class="tri">מרחבי STEM: <b>${forSup(st.spaces,s.id).length}</b> · קולות קוראים: <b>${forSup(st.calls,s.id).length}</b>${sumG(forSup(st.calls,s.id))?` (${sumG(forSup(st.calls,s.id))} גנים)`:''}${forSup(st.calls,s.id).some(c=>c.status==='אושר')?` (אושרו ${forSup(st.calls,s.id).filter(c=>c.status==='אושר').length})`:''}</div>
           <div class="tri">גנים לפי שנה: ${YEARS.map(y=>`<b>${sumG(forSup(st.auth,s.id,y))}</b>`).join(' → ')}</div>
           <div class="auth-mini">${A.map(a=>esc(a.name)).join(' · ') || 'אין רשויות לשנה זו'}</div>
         </div></div>`;
@@ -432,7 +433,7 @@ function yearCol(s, y){
   const M = forSup(st.spaces, s.id, y), C = forSup(st.calls, s.id, y);
   const py = prevYear(y), empty = !A.length && !S.length && !L.length && !M.length && !C.length;
   const gM = goneItems(st.spaces, s, y, kA), gC = goneItems(st.calls, s, y, kA);
-  const irow = (k, map) => r => { const [bg,fg] = map[r.status]||['#eee','#555']; return `<div class="irow ${isNew(k,r)?'new':''}"><span class="st-b" style="background:${bg};color:${fg}">${esc(r.status)}</span><span class="i-n">${esc(r.name)}${r.authority?` <span class="i-a">· ${esc(r.authority)}</span>`:''}${r.leader?` <span class="i-a">· מובילה: ${esc(r.leader)}</span>`:''}${r.gardens!=null?` <span class="i-a">· ${r.gardens} גנים</span>`:''}${r.source_id?' <span class="i-src" title="נמשך מאפליקציית מרחבי ה-STEM">⟲</span>':''}</span>${edBtns(k,r.id)}</div>`; };
+  const irow = (k, map) => r => { const [bg,fg] = map[r.status]||['#eee','#555']; return `<div class="irow ${isNew(k,r)?'new':''}"><span class="st-b" style="background:${bg};color:${fg}">${esc(r.status)}</span><span class="i-n">${esc(r.name)}${r.authority?` <span class="i-a">· ${esc(r.authority)}</span>`:''}${r.leader?` <span class="i-a">· מובילה: ${esc(r.leader)}</span>`:''}${r.gardens!=null?` <span class="i-a">· ${r.gardens} גנים</span>`:''}${r.source_id?' <span class="i-src" title="נמשך מאפליקציית מרחבי ה-STEM">⟲</span>':''}${r.details?`<ul class="i-det">${r.details.split('\n').filter(x=>x.trim()).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</span>${edBtns(k,r.id)}</div>`; };
   const goneRows = arr => arr.map(r=>`<div class="irow gone">${esc(r.name)}</div>`).join('');
   const pA = py ? forSup(st.auth, s.id, py) : [];
   const gA = goneItems(st.auth, s, y, kA), gS = goneItems(st.staff, s, y, kS), gL = goneItems(st.leads, s, y, kL);
@@ -509,11 +510,11 @@ const fieldsFor = (k, r={}, extra={}) => ({
   s: [{k:'name',l:'שם',v:r.name,req:true},{k:'role',l:'תפקיד',v:r.role||extra.role||'מדריכה',opts:ROLES},{k:'seniority_years',l:'ותק בהדרכה (שנים)',v:r.seniority_years??'',type:'number'}],
   l: [{k:'domain',l:'תחום',v:r.domain||extra.dom||'שפה',opts:DOMAINS.map(d=>d.k)},{k:'name',l:'שם המובילה',v:r.name,req:true},{k:'gardens',l:'מספר גננות',v:r.gardens??'',type:'number'}],
   m: [{k:'name',l:'שם / מיקום המרחב',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'פעיל',opts:Object.keys(SP_ST)},{k:'leader',l:'מובילת המרחב',v:r.leader||''},{k:'gardens',l:'מספר גנים',v:r.gardens??'',type:'number'}],
-  c: [{k:'name',l:'שם הקול הקורא',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'בהכנה',opts:Object.keys(CL_ST)}],
+  c: [{k:'name',l:'שם הקול הקורא',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'בהכנה',opts:Object.keys(CL_ST)},{k:'details',l:'גנים משתתפים (גן אחד בכל שורה)',v:r.details||'',type:'textarea'}],
 })[k];
 function authOpts(sid, y, cur){ const s = new Set(['', ...forSup(st.auth, sid, y).map(a=>a.name)]); if (cur) s.add(cur); return [...s]; }
 const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום', m:'מרחב STEM', c:'קול קורא'};
-function clean(v){ for (const k of ['authority','leader']) if (k in v && v[k]==='') v[k] = null; for (const k of ['gardens','seniority_years']) if (k in v) v[k] = v[k]==='' ? null : parseInt(v[k],10); return v; }
+function clean(v){ if ('details' in v){ v.details = v.details.trim() || null; v.gardens = v.details ? v.details.split('\n').filter(x=>x.trim()).length : null; } for (const k of ['authority','leader']) if (k in v && v[k]==='') v[k] = null; for (const k of ['gardens','seniority_years']) if (k in v) v[k] = (v[k]==='' || v[k]==null) ? null : parseInt(v[k],10); return v; }
 function addItem(s, k, ds){
   const y = ds.y || YEARS[0];
   openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, {...ds, sid:s.id}), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:y}), 'נוסף'));
@@ -540,7 +541,7 @@ async function copyPrev(s, y){
   if (S.length) ps.push(sb.from('pk_staff').insert(strip(S,['name','role','seniority_years','notes'])));
   if (L.length) ps.push(sb.from('pk_leads').insert(strip(L,['domain','name','gardens'])));
   if (M.length) ps.push(sb.from('pk_stem_spaces').insert(strip(M,['name','authority','status','leader','gardens'])));
-  if (C.length) ps.push(sb.from('pk_calls').insert(strip(C,['name','authority','status'])));
+  if (C.length) ps.push(sb.from('pk_calls').insert(strip(C,['name','authority','status','gardens','details'])));
   const res = await Promise.all(ps); const err = res.find(r=>r.error);
   if (err) toast('שגיאה: '+err.error.message); else toast('הועתק');
   await loadAll(); render();
@@ -623,6 +624,7 @@ function openDlg(title, fields, onSave){
   const f = $('#dlgForm');
   f.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(x => x.opts
     ? `<label>${x.l}<select name="${x.k}">${x.opts.map(o=>`<option value="${esc(o)}" ${o===x.v?'selected':''}>${esc(o)||'— ללא —'}</option>`).join('')}</select></label>`
+    : x.type==='textarea' ? `<label>${x.l}<textarea name="${x.k}" rows="6">${esc(x.v??'')}</textarea></label>`
     : `<label>${x.l}<input name="${x.k}" type="${x.type||'text'}" ${x.type==='number'?'min="0" inputmode="numeric"':''} value="${esc(x.v??'')}" ${x.req?'required':''}></label>`).join('')
     + `<div class="dlg-btns"><button class="btn pri" value="ok">שמירה</button><button class="btn" value="cancel" formnovalidate>ביטול</button></div>`;
   const d = $('#dlg'); d.showModal(); f.querySelector('input,select')?.focus();
