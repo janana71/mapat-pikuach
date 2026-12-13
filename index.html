@@ -571,6 +571,36 @@ function renderDistrict(m){
   const authAgg = {}; A.forEach(a => { (authAgg[a.name] ??= {g:0, s:[]}); authAgg[a.name].g += a.gardens; authAgg[a.name].s.push(st.sups.find(s=>s.id===a.supervisor_id)?.name); });
   const authRows = Object.entries(authAgg).sort((a,b)=>b[1].g-a[1].g);
   const domTotals = DOMAINS.map(d => L.filter(l=>l.domain===d.k).length);
+  const CY = st.calls.filter(c=>c.year===y);
+  const cTypes = [...new Set(CY.map(c=>c.name.trim()))].sort((a,b)=>sumG(CY.filter(c=>c.name.trim()===b))-sumG(CY.filter(c=>c.name.trim()===a)));
+  const cSups = st.sups.filter(s=>CY.some(c=>c.supervisor_id===s.id)).map(s=>({s, g:sumG(CY.filter(c=>c.supervisor_id===s.id))})).sort((a,b)=>b.g-a.g);
+  const cMaxS = Math.max(1,...cSups.map(x=>x.g));
+  const cTypeG = cTypes.map(t=>sumG(CY.filter(c=>c.name.trim()===t))); const cMaxT = Math.max(1,...cTypeG);
+  const cStat = Object.keys(CL_ST).map(k=>[k, CY.filter(c=>c.status===k).length]).filter(x=>x[1]);
+  const cAuth = {}; CY.forEach(c => (c.details||'').split('\n').forEach(line => { const parts=line.split(' · '); if (parts[1]) cAuth[parts[1].trim()] = (cAuth[parts[1].trim()]||0)+1; }));
+  const cAuthRows = Object.entries(cAuth).sort((a,b)=>b[1]-a[1]);
+  const callsPanel = !CY.length ? `<div class="panel"><h3>קולות קוראים · ${y}</h3><p style="margin:0;color:var(--muted)">אין עדיין קולות קוראים לשנה זו.</p></div>` : `
+    <h2 class="pg" style="margin-top:26px">פילוח קולות קוראים · ${y}</h2>
+    <div class="kpis">
+      <div class="kpi"><b>${cTypes.length}</b><span>סוגי קולות קוראים</span></div>
+      <div class="kpi"><b>${sumG(CY)}</b><span>גנים משתתפים</span></div>
+      <div class="kpi"><b>${cSups.length}</b><span>מפקחות עם קולות קוראים</span><small style="color:var(--muted)">מתוך ${st.sups.length}</small></div>
+      <div class="kpi"><b>${Object.keys(cAuth).length}</b><span>רשויות משתתפות</span></div>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>גנים לפי מפקחת</h3><div class="bars">${cSups.map(x=>`<div class="bar" data-id="${x.s.id}"><span>${esc(x.s.name)}</span><div class="tr"><div class="fl" style="background:#8A2A4A;width:${x.g/cMaxS*100}%"></div></div><b>${x.g}</b></div>`).join('')}</div>
+        <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">ללא קולות קוראים: ${st.sups.filter(s=>!cSups.some(x=>x.s.id===s.id)).map(s=>esc(s.name)).join(' · ')||'—'}</p></div>
+      <div>
+        <div class="panel"><h3>גנים לפי קול קורא</h3>${cTypes.map((t,i)=>`<div class="bar" style="cursor:default;grid-template-columns:150px 1fr 44px"><span style="font-weight:700">${esc(t)}</span><div class="tr"><div class="fl" style="background:#5B2D8E;width:${cTypeG[i]/cMaxT*100}%"></div></div><b>${cTypeG[i]}</b></div>`).join('')}</div>
+        <div class="panel"><h3>לפי סטטוס</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${cStat.map(([k,n])=>`<span class="st-b" style="font-size:14px;padding:5px 12px;background:${CL_ST[k][0]};color:${CL_ST[k][1]}">${k}: ${n}</span>`).join('')}</div></div>
+      </div>
+    </div>
+    <div class="panel"><h3>מפקחות × קולות קוראים (מספר גנים)</h3><div class="scroll">
+      <table class="mx"><tr><th>מפקחת</th>${cTypes.map(t=>`<th style="text-align:center">${esc(t)}</th>`).join('')}<th style="text-align:center">סה"כ</th></tr>
+      ${st.sups.map(s=>{ const tot=sumG(CY.filter(c=>c.supervisor_id===s.id)); return `<tr><td><a href="#sup/${s.id}">${esc(s.name)}</a></td>${cTypes.map(t=>{const n=sumG(CY.filter(c=>c.supervisor_id===s.id&&c.name.trim()===t)); return n?`<td class="c" style="background:#F3E6EE;color:#8A2A4A">${n}</td>`:`<td class="c" style="color:#D9C5CE">—</td>`}).join('')}<td class="c"><b>${tot||''}</b></td></tr>`; }).join('')}
+      <tr><td><b>סה"כ</b></td>${cTypeG.map(n=>`<td class="c"><b>${n}</b></td>`).join('')}<td class="c"><b>${sumG(CY)}</b></td></tr>
+      </table></div></div>
+    ${cAuthRows.length?`<div class="panel"><h3>גנים בקולות קוראים לפי רשות</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${cAuthRows.map(([a,n])=>`<span class="chip light">${esc(a)} <span class="n">${n}</span></span>`).join('')}</div></div>`:''}`;
   m.innerHTML = `
     <h2 class="pg">תמונה מחוזית · ${y}</h2>
     <div class="kpis">${kp.map(([l,v,p])=>`<div class="kpi"><b>${v}</b><span>${l}</span>${k(v,p)}</div>`).join('')}</div>
@@ -585,6 +615,8 @@ function renderDistrict(m){
       <table class="mx"><tr><th>מפקחת</th>${DOMAINS.map(d=>`<th style="color:${d.c};text-align:center">${d.k}</th>`).join('')}</tr>
       ${st.sups.map(s=>`<tr><td><a href="#sup/${s.id}">${esc(s.name)}</a></td>${DOMAINS.map(d=>{const n=L.filter(l=>l.supervisor_id===s.id && l.domain===d.k).length; return n?`<td class="c" style="background:${d.l};color:${d.c}">${n}</td>`:`<td class="c zero">0</td>`}).join('')}</tr>`).join('')}
       </table></div></div>
+    ${callsPanel}
+    <h2 class="pg" style="margin-top:26px">רשויות</h2>
     <div class="panel"><h3>רשויות במחוז (${authRows.length})</h3><div class="scroll">
       <table><tr><th>רשות</th><th>גנים</th><th>מפקחות</th></tr>
       ${authRows.map(([n,v])=>`<tr><td>${esc(n)}</td><td><b>${v.g}</b></td><td>${v.s.map(esc).join(' · ')}</td></tr>`).join('')}</table></div></div>`;
