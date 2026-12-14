@@ -102,6 +102,13 @@ h2.pg{margin:4px 0 16px;font-size:24px}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
 .tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px}
 .tabs button.on{background:var(--pink);border-color:var(--pink);color:var(--rose);font-weight:700}
+.gedit{background:#FFF4E2;border-top:1px solid #F1DDA6;border-bottom:1px solid #F1DDA6}
+.gedit-in{max-width:1320px;margin:0 auto;padding:8px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14.5px}
+.ge-ic{background:#C98A3A;color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.ge-count{background:#C98A3A;color:#fff;border-radius:10px;padding:1px 9px;font-weight:700}
+#gEditBtn.on{background:#C98A3A;border-color:#C98A3A;color:#fff}
+.pend{box-shadow:0 0 0 2.5px #E8A33A !important}
+.pend-badge{display:inline-block;background:#FFF4E2;color:#8A4A0B;border:1px solid #E8A33A;border-radius:8px;font-size:12px;font-weight:700;padding:1px 8px;margin-top:4px}
 .editbar{background:#FFF8E6;border:1px solid #F1DDA6;border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:14px}
 
 .ycols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
@@ -250,8 +257,18 @@ dialog input,dialog select{border:1px solid var(--line);border-radius:10px;paddi
     <div class="grow"></div>
     <div class="years" id="years"></div>
     <input class="search" id="search" placeholder="חיפוש מפקחת, רשות או שם…">
+    <button class="btn sm" id="gEditBtn">✎ מצב עריכה</button>
     <div class="user"><span id="whoami"></span><button class="link" onclick="logout()">יציאה</button></div>
-  </div></header>
+  </div>
+  <div class="gedit hidden" id="gEdit"><div class="gedit-in">
+    <span class="ge-ic">✎</span>
+    <span id="geText"></span>
+    <div class="grow"></div>
+    <button class="btn sm pri" id="geSave">💾 שמירת שינויים</button>
+    <button class="btn sm" id="geCancel">ביטול שינויים</button>
+    <button class="btn sm" id="geExit">יציאה ממצב עריכה</button>
+  </div></div>
+  </header>
   <main id="main"><div class="loading">טוען נתונים…</div></main>
 </div>
 
@@ -276,6 +293,7 @@ const SP_ST = {'פעיל':['#E4F2E8','#1F6B3A'],'נפתח השנה':['#E3F0F0','
 const CL_ST = {'בהכנה':['#EEF0F2','#555F6B'],'הוגש':['#E8EEF8','#1F4E9E'],'אושר':['#E4F2E8','#1F6B3A'],'נדחה':['#FDECEC','#A32D2D']};
 
 const st = {
+  pending: [],
   year: localStorage.getItem('pk_year') || YEARS[0],
   view: 'home', supId: null, tab: 'card', editing: false, q: '',
   filterAuth: '', filterDom: '',
@@ -283,6 +301,7 @@ const st = {
   sups: [], auth: [], staff: [], leads: [], spaces: [], calls: []
 };
 if (!YEARS.includes(st.year)) st.year = YEARS[0];
+st.editing = sessionStorage.getItem('pk_edit') === '1';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -331,11 +350,73 @@ function isNew(kind, r){
   const arr = ARR()[kind];
   return !arr.some(x => x.supervisor_id===r.supervisor_id && x.year===py && x.name.trim()===r.name.trim() && (kind!=='l' || x.domain===r.domain));
 }
-async function run(p, okMsg){
-  const {error} = await p;
-  if (error){ toast('שגיאה: '+error.message); return false; }
-  if (okMsg) toast(okMsg);
-  await loadAll(); render(); return true;
+/* ---------- pending changes (saved only on "שמירת שינויים") ---------- */
+const TBL = {a:'pk_authorities', s:'pk_staff', l:'pk_leads', m:'pk_stem_spaces', c:'pk_calls', p:'pk_supervisors'};
+const ARRK = k => k==='p' ? st.sups : ARR()[k];
+const isTmp = id => String(id).startsWith('tmp-');
+function changed(msg){ if (msg) toast(msg); render(); }
+function qInsert(k, row){
+  row.id = 'tmp-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  ARRK(k).push(row);
+  st.pending.push({op:'ins', k, id:row.id, sid:row.supervisor_id});
+}
+function qUpdate(k, id, vals){
+  const r = ARRK(k).find(x=>x.id===id); if (!r) return;
+  Object.assign(r, vals);
+  if (!isTmp(id) && !st.pending.some(p=>p.op==='upd' && p.id===id)) st.pending.push({op:'upd', k, id, sid: k==='p' ? id : r.supervisor_id});
+}
+function qDelete(k, id){
+  const arr = ARRK(k), i = arr.findIndex(x=>x.id===id); if (i<0) return;
+  const r = arr[i]; arr.splice(i,1);
+  st.pending = st.pending.filter(p => p.id!==id);
+  if (!isTmp(id)) st.pending.push({op:'del', k, id, sid:r.supervisor_id});
+}
+const FIELDS = {a:['name','gardens'], s:['name','role','seniority_years','notes'], l:['domain','name','gardens'], m:['name','authority','status','leader','gardens'], c:['name','authority','status','gardens','details'], p:['name']};
+const pick = (k, r) => Object.fromEntries(FIELDS[k].filter(f=>f in r).map(f=>[f, r[f] ?? null]));
+async function saveAll(){
+  if (!st.pending.length) return true;
+  const btn = $('#geSave'); btn.disabled = true; btn.textContent = 'שומרת…';
+  const errs = [];
+  const ops = st.pending;
+  for (const p of ops.filter(p=>p.op==='del')){ const {error} = await sb.from(TBL[p.k]).delete().eq('id', p.id); if (error) errs.push(error.message); }
+  for (const p of ops.filter(p=>p.op==='upd')){ const r = ARRK(p.k).find(x=>x.id===p.id); if (!r) continue; const {error} = await sb.from(TBL[p.k]).update(pick(p.k, r)).eq('id', p.id); if (error) errs.push(error.message); }
+  const ins = {}; ops.filter(p=>p.op==='ins').forEach(p => { const r = ARRK(p.k).find(x=>x.id===p.id); if (r) (ins[p.k] ??= []).push({...pick(p.k, r), supervisor_id:r.supervisor_id, year:r.year}); });
+  for (const k in ins){ const {error} = await sb.from(TBL[k]).insert(ins[k]); if (error) errs.push(error.message); }
+  btn.disabled = false; btn.textContent = '💾 שמירת שינויים';
+  const n = ops.length;
+  st.pending = [];
+  await loadAll(); render();
+  if (errs.length){ alert('חלק מהשינויים לא נשמרו:\n' + errs.join('\n') + '\n\nהנתונים נטענו מחדש מהשרת.'); return false; }
+  toast(`נשמרו ${n} שינויים`); return true;
+}
+async function cancelAll(){
+  if (st.pending.length && !confirm(`לבטל ${st.pending.length} שינויים שלא נשמרו?`)) return false;
+  st.pending = []; await loadAll(); render(); toast('השינויים בוטלו'); return true;
+}
+function setEditing(on){ st.editing = on; sessionStorage.setItem('pk_edit', on ? '1' : '0'); render(); }
+async function exitEditing(){
+  if (st.pending.length){
+    if (confirm(`יש ${st.pending.length} שינויים שלא נשמרו. לשמור אותם לפני היציאה ממצב עריכה?\n(אישור = שמירה, ביטול = להישאר במצב עריכה)`)){ if (!(await saveAll())) return; }
+    else return;
+  }
+  setEditing(false);
+}
+$('#gEditBtn').onclick = () => st.editing ? exitEditing() : setEditing(true);
+$('#geSave').onclick = saveAll;
+$('#geCancel').onclick = cancelAll;
+$('#geExit').onclick = exitEditing;
+window.addEventListener('beforeunload', e => { if (st.pending.length){ e.preventDefault(); e.returnValue = ''; } });
+function renderEditBar(){
+  $('#gEdit').classList.toggle('hidden', !st.editing);
+  const b = $('#gEditBtn'); b.classList.toggle('on', st.editing); b.textContent = st.editing ? '✎ במצב עריכה' : '✎ מצב עריכה';
+  if (!st.editing) return;
+  const n = st.pending.length, sups = new Set(st.pending.map(p=>p.sid)).size;
+  $('#geText').innerHTML = n ? `<b>מצב עריכה</b> · <span class="ge-count">${n}</span> שינויים שלא נשמרו אצל ${sups} מפקחות. אפשר לעבור בין מפקחות; השינויים יישמרו רק בלחיצה על "שמירת שינויים".`
+                             : `<b>מצב עריכה</b> · אפשר לעבור בין מפקחות ולערוך. השינויים יישמרו רק בלחיצה על "שמירת שינויים".`;
+  $('#geSave').disabled = !n; $('#geCancel').disabled = !n;
+}
+function markPending(){
+  st.pending.forEach(p => { if (p.op==='del') return; document.querySelectorAll(`button[data-act="edit"][data-id="${p.id}"]`).forEach(b => b.closest('.chip,.lead2,.irow')?.classList.add('pend')); });
 }
 
 /* ---------- routing ---------- */
@@ -344,7 +425,6 @@ function route(){
   const [v, id] = h.split('/');
   st.view = ['home','district','log','users','sup'].includes(v) ? v : 'home';
   st.supId = v==='sup' ? id : null;
-  if (v!=='sup') st.editing = false;
   render();
 }
 window.addEventListener('hashchange', route);
@@ -361,6 +441,7 @@ function render(){
   renderYears();
   const m = $('#main');
   ({home:renderHome, district:renderDistrict, log:renderLog, users:renderUsers, sup:renderSup})[st.view](m);
+  renderEditBar(); markPending();
 }
 
 /* ---------- home ---------- */
@@ -393,7 +474,7 @@ function renderHome(m){
     <div class="grid">${list.map(s => {
       const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
       return `<div class="scard" data-id="${s.id}">
-        <div class="hd"><b>${esc(s.name)}</b></div>
+        <div class="hd"><b>${esc(s.name)}</b>${st.pending.some(p=>p.sid===s.id)?`<br><span class="pend-badge">✎ ${st.pending.filter(p=>p.sid===s.id).length} שינויים שלא נשמרו</span>`:''}</div>
         <div class="bd">
           <div class="stats">
             <div class="stat"><b>${sumG(A)}</b><span>גנים</span></div>
@@ -416,7 +497,7 @@ function renderHome(m){
     const max = Math.max(0, ...st.sups.map(s=>s.sort_order||0));
     const {data, error} = await sb.from('pk_supervisors').insert({name:v.name, sort_order:max+1}).select().single();
     if (error) return toast('שגיאה: '+error.message);
-    await loadAll(); toast('המפקחת נוספה'); location.hash = 'sup/'+data.id;
+    st.sups.push(data); toast('המפקחת נוספה'); location.hash = 'sup/'+data.id;
   });
 }
 
@@ -478,23 +559,25 @@ function renderSup(m){
     <div class="card-actions">
       <a href="#home" class="btn sm" style="text-decoration:none">→ כל המפקחות</a>
       <div class="grow"></div>
-      <button class="btn ${st.editing?'rose':'pri'}" id="tglEdit">${st.editing?'✓ סיום עריכה':'✎ עריכה'}</button>
+      ${st.editing ? '' : `<button class="btn pri" id="tglEdit">✎ עריכה</button>`}
       <button class="btn" onclick="window.print()">🖨 הדפסה</button>
     </div>
-    ${st.editing ? `<div class="editbar">מצב עריכה: כל שינוי נשמר מיד ונרשם ביומן. ✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. <button class="link" id="renSup">שינוי שם המפקחת</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
+    ${st.editing ? `<div class="editbar">✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. שינויים שעדיין לא נשמרו מסומנים במסגרת כתומה. <button class="link" id="renSup">שינוי שם המפקחת</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
     <div class="slide ${st.editing?'editing':''}" id="supBody">
       <div class="s-head"><h1>${esc(s.name)}</h1><div>מפקחת · סה"כ גנים ${YEARS.map((y,i)=>`${y}: <b>${tots[i]}</b>`).join(' · ')}</div></div>
       <div class="ycols">${YEARS.map(y => yearCol(s, y)).join('')}</div>
       <p class="legend">מסגרת מקווקוות = חדש לעומת השנה הקודמת · <span style="text-decoration:line-through">קו חוצה</span> = היה בשנה הקודמת ולא קיים בשנה זו · (מספר אפור) = מספר הגנים בשנה הקודמת</p>
     </div>`;
   const body = $('#supBody');
-  $('#tglEdit').onclick = () => { st.editing=!st.editing; render(); };
-  if ($('#renSup')) $('#renSup').onclick = () => openDlg('שינוי שם', [{k:'name',l:'שם המפקחת',v:s.name,req:true}], v => run(sb.from('pk_supervisors').update({name:v.name}).eq('id',s.id), 'השם עודכן'));
+  if ($('#tglEdit')) $('#tglEdit').onclick = () => setEditing(true);
+  if ($('#renSup')) $('#renSup').onclick = () => openDlg('שינוי שם', [{k:'name',l:'שם המפקחת',v:s.name,req:true}], v => { qUpdate('p', s.id, {name:v.name}); changed('השם עודכן (לא נשמר עדיין)'); });
   if ($('#delSup')) $('#delSup').onclick = async () => {
-    if (!confirm(`למחוק את ${s.name} וכל הנתונים שלה בכל השנים? לא ניתן לבטל.`)) return;
+    if (!confirm(`למחוק את ${s.name} וכל הנתונים שלה בכל השנים? המחיקה מתבצעת מיד ולא ניתן לבטל אותה.`)) return;
     const {error} = await sb.from('pk_supervisors').delete().eq('id', s.id);
     if (error) return toast('שגיאה: '+error.message);
-    await loadAll(); toast('המפקחת נמחקה'); location.hash='home';
+    st.sups = st.sups.filter(x=>x.id!==s.id); ['auth','staff','leads','spaces','calls'].forEach(t => st[t] = st[t].filter(r=>r.supervisor_id!==s.id));
+    st.pending = st.pending.filter(p=>p.sid!==s.id);
+    toast('המפקחת נמחקה'); location.hash='home';
   };
   body.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -504,7 +587,6 @@ function renderSup(m){
     if (b.dataset.act==='del') return delItem(b.dataset.k, b.dataset.id);
   };
 }
-const TBL = {a:'pk_authorities', s:'pk_staff', l:'pk_leads', m:'pk_stem_spaces', c:'pk_calls'};
 const fieldsFor = (k, r={}, extra={}) => ({
   a: [{k:'name',l:'שם הרשות',v:r.name,req:true},{k:'gardens',l:'מספר גנים',v:r.gardens??'',type:'number',req:true}],
   s: [{k:'name',l:'שם',v:r.name,req:true},{k:'role',l:'תפקיד',v:r.role||extra.role||'מדריכה',opts:ROLES},{k:'seniority_years',l:'ותק בהדרכה (שנים)',v:r.seniority_years??'',type:'number'}],
@@ -517,16 +599,16 @@ const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום', m:
 function clean(v){ if ('details' in v){ v.details = v.details.trim() || null; v.gardens = v.details ? v.details.split('\n').filter(x=>x.trim()).length : null; } for (const k of ['authority','leader']) if (k in v && v[k]==='') v[k] = null; for (const k of ['gardens','seniority_years']) if (k in v) v[k] = (v[k]==='' || v[k]==null) ? null : parseInt(v[k],10); return v; }
 function addItem(s, k, ds){
   const y = ds.y || YEARS[0];
-  openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, {...ds, sid:s.id}), v => run(sb.from(TBL[k]).insert({...clean(v), supervisor_id:s.id, year:y}), 'נוסף'));
+  openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, {...ds, sid:s.id}), v => { qInsert(k, {...clean(v), supervisor_id:s.id, year:y}); changed('נוסף (לא נשמר עדיין)'); });
 }
 function editItem(k, id){
   const r = ARR()[k].find(x=>x.id===id);
-  openDlg(`עריכת ${titles[k]} · ${r.year}`, fieldsFor(k, r), v => run(sb.from(TBL[k]).update(clean(v)).eq('id', id), 'נשמר'));
+  openDlg(`עריכת ${titles[k]} · ${r.year}`, fieldsFor(k, r), v => { qUpdate(k, id, clean(v)); changed('עודכן (לא נשמר עדיין)'); });
 }
 function delItem(k, id){
   const r = ARR()[k].find(x=>x.id===id);
   if (!confirm(`למחוק את "${r.name}" מ${r.year}? (בשנים האחרות זה לא ישתנה)`)) return;
-  run(sb.from(TBL[k]).delete().eq('id', id), 'נמחק');
+  qDelete(k, id); changed('נמחק (לא נשמר עדיין)');
 }
 async function copyPrev(s, y){
   const py = prevYear(y);
@@ -534,17 +616,8 @@ async function copyPrev(s, y){
   if (['auth','staff','leads','spaces','calls'].some(t => forSup(st[t], s.id, y).length)) return toast(`ב${y} כבר יש נתונים`);
   if (!A.length && !S.length && !L.length && !M.length && !C.length) return toast(`אין נתונים ב${py}`);
   if (!confirm(`להעתיק ${A.length} רשויות, ${S.length} אנשי צוות, ${L.length} מובילות, ${M.length} מרחבי STEM ו-${C.length} קולות קוראים מ${py} ל${y}?`)) return;
-  const sid = s.id;
-  const strip = (arr, keys) => arr.map(r => Object.fromEntries([['supervisor_id',sid],['year',y],...keys.map(k=>[k,r[k]])]));
-  const ps = [];
-  if (A.length) ps.push(sb.from('pk_authorities').insert(strip(A,['name','gardens'])));
-  if (S.length) ps.push(sb.from('pk_staff').insert(strip(S,['name','role','seniority_years','notes'])));
-  if (L.length) ps.push(sb.from('pk_leads').insert(strip(L,['domain','name','gardens'])));
-  if (M.length) ps.push(sb.from('pk_stem_spaces').insert(strip(M,['name','authority','status','leader','gardens'])));
-  if (C.length) ps.push(sb.from('pk_calls').insert(strip(C,['name','authority','status','gardens','details'])));
-  const res = await Promise.all(ps); const err = res.find(r=>r.error);
-  if (err) toast('שגיאה: '+err.error.message); else toast('הועתק');
-  await loadAll(); render();
+  [['a',A],['s',S],['l',L],['m',M],['c',C]].forEach(([k,arr]) => arr.forEach(r => qInsert(k, {...pick(k, r), supervisor_id:s.id, year:y})));
+  changed('הועתק (לא נשמר עדיין)');
 }
 
 /* ---------- district ---------- */
