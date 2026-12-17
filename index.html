@@ -208,14 +208,15 @@ main{padding:18px 14px 110px}
 .lib a:last-child{border:0}.lib a:hover{color:var(--acc)}
 .ico{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none;font-size:12px;font-weight:600;color:#3b2a24}
 .lib small{color:var(--mute);margin-inline-start:auto;font-size:13px}
-.gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;justify-items:center;align-items:center;max-width:820px;margin:0 auto;padding:10px 0}
-.bub{width:min(100%,190px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:14px;color:#3b2a24;box-shadow:inset 0 -10px 24px #ffffff80,0 10px 26px #b9877a26;animation:bob 6s ease-in-out infinite;text-decoration:none}
-.bub:nth-child(2n){animation-delay:-3s}.bub .ic{width:30px;height:30px;margin-bottom:2px}
-.bub b{font-size:clamp(26px,3.4vw,38px);line-height:1}.bub span{font-size:14px;line-height:1.25}
-.bub.ctr{width:min(100%,230px);background:radial-gradient(circle at 50% 35%,#fff8e6,#fde9b0)}.bub.ctr b{font-size:clamp(22px,2.6vw,28px)}
-.bub small{font-size:12px;color:#86675d}
-@keyframes bob{50%{transform:translateY(-6px)}}
-@media(max-width:640px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}.gl .ctr{grid-column:1/-1;order:-1}.gl .sp{display:none}}
+.gl{position:relative;width:min(100%,540px);aspect-ratio:1;margin:0 auto;container-type:inline-size}
+.gl svg.arr{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bub{position:absolute;width:25%;aspect-ratio:1;transform:translate(50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:4px;color:#3b2a24;border:2px solid;text-decoration:none;transition:transform .2s}
+a.bub:hover{transform:translate(50%,-50%) scale(1.05)}
+.bub .ic{width:clamp(16px,5cqw,26px);height:clamp(16px,5cqw,26px)}
+.bub b{font-size:clamp(17px,6cqw,30px);line-height:1.05}.bub span{font-size:clamp(10px,2.5cqw,14px);line-height:1.2}
+.bub.ctr{width:31%}.bub.ctr b{font-size:clamp(14px,4.4cqw,22px)}
+.bub small{font-size:clamp(9px,2.1cqw,12px);color:#86675d;line-height:1.2}
+@container (max-width:420px){.bub .ic{display:none}}
 
 </style>
 
@@ -378,17 +379,21 @@ function glance(){
  const sups=R?R.sups.length:null,gardens=R?R.auth.reduce((t,a)=>t+(a.gardens||0),0):null;
  const ins=R?new Set(R.staff.filter(x=>x.role==='מדריכה').map(x=>x.name)).size:null,cons=R?new Set(R.staff.filter(x=>x.role==='יועצת').map(x=>x.name)).size:null;
  const dist=S.members.filter(p=>p.kind==='ins').length,teach=S.settings.teachers_count;
- const B=(bg,ic,inner,href)=>{const t=href?'a':'div';return `<${t} class="bub hov" ${href?`href="${href}"`:''} style="background:radial-gradient(circle at 50% 30%,#fffffff0,${bg})">${ic?svg(ic):''}${inner}</${t}>`};
+ const P=a=>[50+35*Math.cos(a*Math.PI/180),50+35*Math.sin(a*Math.PI/180)];
+ const B=(ang,bg,bd,ic,inner,href)=>{const[x,y]=P(ang),t=href?'a':'div';return `<${t} class="bub" ${href?`href="${href}"`:''} style="right:${(100-x).toFixed(2)}%;top:${y.toFixed(2)}%;background:${bg};border-color:${bd}">${ic?svg(ic):''}${inner}</${t}>`};
+ const angs=[-90,-30,30,90,150,210];
+ const arc=(a1,a2)=>{const[x1,y1]=P(a1),[x2,y2]=P(a2);return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A35 35 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`};
+ const ray=a=>{const c=Math.cos(a*Math.PI/180),s2=Math.sin(a*Math.PI/180);return `<line x1="${(50+17*c).toFixed(2)}" y1="${(50+17*s2).toFixed(2)}" x2="${(50+21.5*c).toFixed(2)}" y2="${(50+21.5*s2).toFixed(2)}"/>`};
  return `<div class="gl" aria-label="המחוז במבט על">
-  ${B('#fde9b0','users',`<b>${n(sups)}</b><span>מפקחות</span>`,ui.pk?'#regions':'')}
-  ${B('#cdeee0','compass',`<b style="font-size:22px">${esc(nirit?.name||'')}</b><span>${esc(nirit?.role_title||'מפקחת מתאמת')}</span>`,nirit?'#p-'+nirit.id:'')}
-  ${B('#e6dcf5','users',`<span style="font-size:16px;font-weight:600">הנהלת הגיל הרך</span><span>ו-<b style="font-size:24px">${dist}</b> מדריכות מחוזיות</span>`,'#grp-ins')}
-  ${B('#d4e8f7','plans',`<span style="font-size:16px;font-weight:600">רכזת ייעוץ</span><span>ו-<b style="font-size:24px">${n(cons)}</b> יועצות</span>`,'')}
-  <div class="bub ctr">${svg('sprout')}<b>גיל הרך<br>מחוז מרכז</b><small>שיתופיות · השפעה · למידה · צמיחה</small></div>
-  ${B('#ead7f5','users',`<b>${n(ins)}</b><span>מדריכות צוותי פיקוח</span>`,'')}
-  <span class="sp"></span>
-  ${B('#f9d6cc','home',`<b>${n(gardens)}</b><span>גנים</span><b style="font-size:24px;margin-top:4px">${n(teach)}</b><span>גננות${mgr()?` <button class="lnk" data-editteach style="font-size:12px;padding:0;min-height:0">עדכון</button>`:''}</span>`,'')}
-  <span class="sp"></span>
+  <svg class="arr" viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a98f86"/></marker></defs>
+   <g fill="none" stroke="#a98f86" stroke-width=".55" stroke-linecap="round" marker-start="url(#ah)" marker-end="url(#ah)">${angs.map(a=>arc(a+22,a+38)).join('')}${angs.map(ray).join('')}</g></svg>
+  ${B(-90,'#d9f2e6','#8fcfb1','compass',`<b style="font-size:clamp(13px,3.6cqw,19px)">${esc(nirit?.name||'')}</b><span>${esc(nirit?.role_title||'מפקחת מתאמת')}</span>`,nirit?'#p-'+nirit.id:'')}
+  ${B(-30,'#fdecc0','#e8c46a','users',`<b>${n(sups)}</b><span>מפקחות</span>`,ui.pk?'#regions':'')}
+  ${B(30,'#dceaf7','#97bde0','plans',`<span style="font-weight:600">רכזת ייעוץ</span><span>ו-<b style="font-size:clamp(14px,4cqw,20px)">${n(cons)}</b> יועצות</span>`,'')}
+  ${B(90,'#fbdcd3','#e8a493','home',`<b>${n(gardens)}</b><span>גנים</span><b style="font-size:clamp(13px,3.8cqw,19px)">${n(teach)}</b><span>גננות${mgr()?` <button class="lnk" data-editteach style="font-size:11px;padding:0;min-height:0">עדכון</button>`:''}</span>`,'')}
+  ${B(150,'#ece2f7','#bba3dd','users',`<b>${n(ins)}</b><span>מדריכות<br>צוותי פיקוח</span>`,'')}
+  ${B(210,'#e9e0f7','#b39ddb','users',`<span style="font-weight:600">הנהלת הגיל הרך</span><span>ו-<b style="font-size:clamp(14px,4cqw,20px)">${dist}</b> מדריכות מחוזיות</span>`,'#grp-ins')}
+  <div class="bub ctr" style="right:50%;top:50%;background:#fff3d4;border-color:#e8c46a">${svg('sprout')}<b>גיל הרך<br>מחוז מרכז</b><small>שיתופיות · השפעה<br>למידה · צמיחה</small></div>
  </div>
  <p class="small muted" style="text-align:center;margin:4px 0 0">${R?`מפקחות, גנים, מדריכות ויועצות: ממפת הפיקוח, ${YEAR}. מספר הגננות מוזן ידנית.`:'הנתונים ממפת הפיקוח נטענים…'}</p>`;
 }
