@@ -251,7 +251,7 @@ const MOT={compass:'spin',sprout:'grow',chart:'grow',cal:'wig',map2:'wig'};
 const svg=k=>`<svg class="ic ${MOT[k]||''}" viewBox="0 0 24 24" aria-hidden="true">${I[k].replace(/<(path|circle|rect)/g,'<$1 pathLength="1"')}</svg>`;
 const tagH=ax=>`<span class="tag" style="background:${AX[ax].b}">${svg(AX[ax].i)}${AX[ax].n}</span>`;
 
-const S={members:[],moves:[],tasks:[],meetings:[],reg:null};
+const S={members:[],moves:[],tasks:[],meetings:[],mats:[],reg:null};
 const ui={kind:null,me:null,email:'',plan:null,ax:'all',ym:TODAY.slice(0,7),open:null};
 const mgr=()=>ui.kind==='admin'||ui.kind==='coord';
 const pid=id=>S.members.find(p=>p.id===id);
@@ -290,9 +290,9 @@ async function boot(){
  loadReg();
 }
 async function loadAll(){
- const[m,mv,t,mt]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day')]);
- for(const r of[m,mv,t,mt])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
- S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;
+ const[m,mv,t,mt,ma]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at')]);
+ for(const r of[m,mv,t,mt,ma])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
+ S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;
  const p=meP();if(!p&&ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
  $('whoami').textContent=p?p.name:(ui.adminName||ui.email);
 }
@@ -321,7 +321,7 @@ async function del(tbl,id){
 
 /* ---------- nav ---------- */
 const ROUTES=[['main','בית','home'],['moves','מהלכים','moves'],['plans','תוכניות','plans'],['calendar','יומן','cal'],['regions','אזורי פיקוח','reg'],['library','מאגר','lib']];
-const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)||h==='team'?h:'main'};
+const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)||h==='team'||/^grp-(int|ins)$/.test(h)||(/^p-[a-z0-9_]+$/.test(h)&&pid(h.slice(2)))?h:'main'};
 function nav(){
  const r=route();
  $('sidenav').innerHTML=ROUTES.map(([id,n,ic])=>`<a class="nav hov ${r===id?'on':''}" href="#${id}">${svg(ic)}${n}</a>`).join('');
@@ -344,6 +344,7 @@ function home(){
  return `<div class="hd"><div><span class="tape">יום ${DAYS[d.getDay()]}, ${d.getDate()} ב${MONF[d.getMonth()]}</span><h1 style="margin-top:12px">${greet}${first?', '+esc(first):''}</h1><p>${p?esc(p.role_title):'מנהלת המערכת'} · ${YEAR}</p></div>
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
  <section class="hero" aria-label="מצפן המחוז ${YEAR}">${axes}</section>
+ ${groupsBlock()}
  <div class="grid g2">
   <section class="card"><div class="sec"><span class="tape m">אבני דרך קרובות</span><a href="#moves">לכל המהלכים</a></div>
    <div class="list">${nextMs.map(s=>`<div class="ev" data-mv="${s.mv.id}" style="cursor:pointer"><div class="date"><b>${+s.d.slice(8)}</b><small>${MON[+s.d.slice(5,7)-1]}</small></div><div><b style="font-weight:500">${esc(s.t)}</b><div class="small muted"><span class="dot" style="background:${AX[s.mv.axis].c}"></span> ${esc(s.mv.title)}</div></div></div>`).join('')||'<p class="muted small">עוד לא הוגדרו אבני דרך. פתחי מהלך והוסיפי אבני דרך עם תאריכים.</p>'}</div></section>
@@ -357,6 +358,41 @@ function home(){
  </div>`;
 }
 
+const pl=(n,one,many)=>n===1?one:`${n} ${many}`;
+const GRP={int:{n:'מתכללות',b:'var(--mint)',i:'users'},ins:{n:'מדריכות מחוזיות',b:'var(--lil)',i:'sprout'}};
+const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
+const matList=(arr,mid,grp)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
+ ${canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" style="flex-wrap:wrap"><input id="f_mt" placeholder="שם החומר" aria-label="שם החומר" required><input id="f_mu" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
+function groupsBlock(){
+ const nirit=S.members.find(p=>p.kind==='coord');
+ const card=(href,bg,icon,title,sub)=>`<a class="ax hov" href="${href}" style="background:${bg};text-decoration:none">${icon}<b>${title}</b><span class="small">${sub}</span></a>`;
+ return `<div class="sec" style="margin-top:6px"><span class="tape p">חלוקת חומרים לפי קבוצות</span></div>
+ <section class="hero" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))" aria-label="חלוקת חומרים לפי קבוצות">
+ ${card('#grp-int',GRP.int.b,svg('users'),'מתכללות',`${S.members.filter(p=>p.kind==='int').length} מתכללות · ${S.mats.filter(m=>m.grp==='int').length} חומרים משותפים`)}
+ ${card('#grp-ins',GRP.ins.b,svg('sprout'),'מדריכות מחוזיות',`${S.members.filter(p=>p.kind==='ins').length} מדריכות · ${S.mats.filter(m=>S.members.some(p=>p.kind==='ins'&&p.id===m.member_id)).length} חומרים`)}
+ ${nirit?card('#p-'+nirit.id,'var(--yel)',svg('compass'),esc(nirit.name),`${esc(nirit.role_title)} · ${S.mats.filter(m=>m.member_id===nirit.id).length} חומרים`):''}
+ </section>`;
+}
+function groupPage(g){
+ const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
+ return `<div class="hd"><div><a href="#main" class="small">→ לדף הבית</a><h1 style="margin-top:8px">${G.n}</h1><p>לחיצה על שם פותחת את החומרים, המהלכים והמשימות שלה</p></div></div>
+ <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start">${av(p)}<b style="font-size:19px">${esc(p.name)}</b><span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a>`}).join('')}</div>
+ ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span><span class="muted small">${shared.length}</span></div>${matList(shared,null,'int')}</section>`:''}`;
+}
+function personPage(id){
+ const p=pid(id),own=S.moves.filter(x=>x.owner_id===id),part=S.moves.filter(x=>(x.partners||[]).includes(id));
+ const tk=S.tasks.filter(t=>t.person_id===id),mats=S.mats.filter(m=>m.member_id===id);
+ const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
+ const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
+ return `<div class="hd"><div><a href="${back[0]}" class="small">→ ${back[1]}</a><div class="ph" style="margin-top:10px">${av(p)}<div><h1>${esc(p.name)}</h1><p>${esc(p.role_title)}${p.domain?' · '+esc(p.domain):''}</p></div></div></div></div>
+ <div class="grid g2">
+  <section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>
+  <section class="card"><div class="sec"><span class="tape m">מהלכים שהיא משתתפת בהם</span><span class="muted small">${own.length+part.length}</span></div>
+   <div class="list">${own.map(x=>mvRow(x,'מובילה')).join('')}${part.map(x=>mvRow(x,'שותפה')).join('')||(own.length?'':'<p class="muted small">עוד לא שויכה למהלכים. אפשר לשייך מתוך כל מהלך.</p>')}</div></section>
+  <section class="card"><div class="sec"><span class="tape l">תוכנית העבודה שלה</span>${seePlan(id)?`<button class="lnk" data-goplan="${id}">לתוכנית המלאה</button>`:''}</div>
+   ${seePlan(id)?`<div class="list">${tk.slice(0,6).map(t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><span>${esc(t.title)}</span>${stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`).join('')||'<p class="muted small">אין עדיין משימות בתוכנית.</p>'}</div>`:'<p class="muted small">תוכנית העבודה גלויה לה, למתכללות ולמפקחת המתאמת.</p>'}</section>
+ </div>`;
+}
 function moves(){
  const list=S.moves.filter(x=>ui.ax==='all'||x.axis===ui.ax);
  return `<div class="hd"><div><h1>מהלכים אסטרטגיים</h1><p>רציונל, יעדים, אבני דרך ומדדים, וגם מה שדייקנו במהלך השנה</p></div>${mgr()?'<button class="btn" id="newMove">מהלך חדש</button>':''}</div>
@@ -504,7 +540,7 @@ function team(){
 const V={main:home,moves,plans,calendar,regions,library,team};
 function render(){
  if($('gApp').classList.contains('hidden'))return;
- nav();$('view').innerHTML=V[route()]();
+ nav();const rt=route();$('view').innerHTML=rt.startsWith('grp-')?groupPage(rt.slice(4)):rt.startsWith('p-')?personPage(rt.slice(2)):V[rt]();
  if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():taskSheet(id)}
 }
 function moreSheet(){
@@ -528,10 +564,12 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
+ if(d.goplan){ui.plan=d.goplan;location.hash='plans';return}
+ if(d.rmmat){if(!confirm('להסיר את הקישור?'))return;if(await del('mh_materials',d.rmmat)){S.mats=S.mats.filter(m=>m.id!==d.rmmat);render();toast('הקישור הוסר')}return}
  if(d.cyc){const t=S.tasks.find(q=>q.id===d.cyc),o=['plan','go','risk','done'];return upd('mh_tasks',t,{status:o[(o.indexOf(t.status)+1)%4]})}
  if(d.partner){const a=new Set(x.partners||[]);a.has(d.partner)?a.delete(d.partner):a.add(d.partner);return upd('mh_moves',x,{partners:[...a]})}
  if(d.rmgoal)return upd('mh_moves',x,{goals:x.goals.filter((_,i)=>i!=d.rmgoal)});
@@ -563,6 +601,7 @@ document.addEventListener('submit',async e=>{
  if(f.dataset.f==='log'&&v('f_log'))return upd('mh_moves',x,{log:[...(x.log||[]),{d:TODAY,w:ui.me||'ז\'אנה',t:v('f_log')}]});
  if(f.dataset.f==='ag'&&v('f_ag'))return upd('mh_meetings',ev,{agenda:[...(ev.agenda||[]),v('f_ag')]});
  if(f.dataset.f==='dc'&&v('f_dc'))return upd('mh_meetings',ev,{decisions:[...(ev.decisions||[]),v('f_dc')]});
+ if(f.dataset.f==='mat'){const t=v('f_mt'),u=v('f_mu');if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}const r=await ins('mh_materials',{title:t,url:u,member_id:f.dataset.mid||null,grp:f.dataset.grp||null,sort:99});if(r){S.mats.push(r);render();toast('החומר נוסף')}return}
  if(f.id==='evForm'){const r=await ins('mh_meetings',{title:v('e_title'),day:v('e_day'),time:v('e_time')||null,is_mgmt:$('e_mg').checked});if(r){S.meetings.push(r);S.meetings.sort((a,b)=>a.day.localeCompare(b.day));ui.ym=r.day.slice(0,7);closeS();location.hash==='#calendar'?render():location.hash='calendar';toast('נוסף ליומן')}return}
  if(f.id==='taskForm'){
   const id=f.dataset.id,row={title:v('t_title'),move_id:v('t_move')||null,owners_text:v('t_owners')||null,due:v('t_due')||null,metric:v('t_metric')||null,status:$('t_status').value,notes:v('t_notes')||null};
