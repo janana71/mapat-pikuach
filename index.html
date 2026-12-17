@@ -225,6 +225,9 @@ a.bub:hover{transform:translate(50%,-50%) scale(1.05)}
 .bub.ctr{width:31%}.bub.ctr b{font-size:clamp(14px,4.4cqw,22px)}
 .bub small{font-size:clamp(9px,2.1cqw,12px);color:#86675d;line-height:1.2}
 @container (max-width:420px){.bub .ic{display:none}}
+.glw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px) minmax(0,1fr);align-items:center;gap:16px}
+.glw .gl{width:100%}.gll{justify-self:center;width:min(100%,190px);height:auto}
+@media(max-width:900px){.glw{grid-template-columns:1fr 1fr}.glw .gl{grid-column:1/-1;order:-1}.gll{width:min(100%,150px)}}
 
 </style>
 
@@ -392,7 +395,7 @@ function glance(){
  const angs=[-90,-30,30,90,150,210];
  const arc=(a1,a2)=>{const[x1,y1]=P(a1),[x2,y2]=P(a2);return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A35 35 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`};
  const ray=a=>{const c=Math.cos(a*Math.PI/180),s2=Math.sin(a*Math.PI/180);return `<line x1="${(50+17*c).toFixed(2)}" y1="${(50+17*s2).toFixed(2)}" x2="${(50+21.5*c).toFixed(2)}" y2="${(50+21.5*s2).toFixed(2)}"/>`};
- return `<div class="gl" aria-label="המחוז במבט על">
+ return `<div class="glw"><img class="gll" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז" style="border-radius:50%"><div class="gl" aria-label="המחוז במבט על">
   <svg class="arr" viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a98f86"/></marker></defs>
    <g fill="none" stroke="#a98f86" stroke-width=".55" stroke-linecap="round" marker-start="url(#ah)" marker-end="url(#ah)">${angs.map(a=>arc(a+22,a+38)).join('')}${angs.map(ray).join('')}</g></svg>
   ${B(-90,'#d9f2e6','#8fcfb1','compass',`<b style="font-size:clamp(13px,3.6cqw,19px)">${esc(nirit?.name||'')}</b><span>${esc(nirit?.role_title||'מפקחת מתאמת')}</span>`,nirit?'#p-'+nirit.id:'')}
@@ -402,7 +405,7 @@ function glance(){
   ${B(150,'#ece2f7','#bba3dd','users',`<b>${n(ins)}</b><span>מדריכות<br>צוותי פיקוח</span>`,'')}
   ${B(210,'#e9e0f7','#b39ddb','users',`<span style="font-weight:600">הנהלת הגיל הרך</span><span>ו-<b style="font-size:clamp(14px,4cqw,20px)">${dist}</b> מדריכות מחוזיות</span>`,'#grp-ins')}
   <div class="bub ctr" style="right:50%;top:50%;background:#fff3d4;border-color:#e8c46a">${svg('sprout')}<b>גיל הרך<br>מחוז מרכז</b><small>שיתופיות · השפעה<br>למידה · צמיחה</small></div>
- </div>
+ </div><img class="gll" src="assets/logo-mahoz.png" alt="משרד החינוך – מחוז מרכז"></div>
  <p class="small muted" style="text-align:center;margin:4px 0 0">${R?`מפקחות, גנים, מדריכות ויועצות: ממפת הפיקוח, ${YEAR}. מספר הגננות מוזן ידנית.`:'הנתונים ממפת הפיקוח נטענים…'}</p>`;
 }
 function groupsBlock(){
