@@ -346,16 +346,13 @@ function home(){
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
  <section class="hero" aria-label="מצפן המחוז ${YEAR}">${axes}</section>
  ${groupsBlock()}
- <div class="grid g2">
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
   <section class="card"><div class="sec"><span class="tape m">אבני דרך קרובות</span><a href="#moves">לכל המהלכים</a></div>
    <div class="list">${nextMs.map(s=>`<div class="ev" data-mv="${s.mv.id}" style="cursor:pointer"><div class="date"><b>${+s.d.slice(8)}</b><small>${MON[+s.d.slice(5,7)-1]}</small></div><div><b style="font-weight:500">${esc(s.t)}</b><div class="small muted"><span class="dot" style="background:${AX[s.mv.axis].c}"></span> ${esc(s.mv.title)}</div></div></div>`).join('')||'<p class="muted small">עוד לא הוגדרו אבני דרך. פתחי מהלך והוסיפי אבני דרך עם תאריכים.</p>'}</div></section>
   <section class="card"><div class="sec"><span class="tape p">${mgr()||!ui.me?'דורש תשומת לב':'המשימות שלי'}</span><a href="#plans">לתוכניות העבודה</a></div>
    <div class="list">${list.map(t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><b style="font-weight:500">${esc(t.title)}</b>${stb(t.status)}<div class="meta"><span>${esc(pid(t.person_id)?.name||t.owners_text||'')}</span>${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`).join('')||'<p class="muted small">אין כרגע משימות בסיכון או באיחור.</p>'}</div></section>
   <section class="card"><div class="sec"><span class="tape">ביומן</span><a href="#calendar">ליומן</a></div>
    <div class="list">${evs.map(e=>`<div class="ev" data-ev="${e.id}" style="cursor:pointer"><div class="date" style="background:${e.is_mgmt?'var(--yel)':'var(--mint)'}"><b>${+e.day.slice(8)}</b><small>${MON[+e.day.slice(5,7)-1]}</small></div><div><b style="font-weight:500">${esc(e.title)}</b><div class="small muted">${esc(e.time||'')}${e.is_mgmt?' · ישיבת הנהלה':''}</div></div></div>`).join('')||'<p class="muted small">אין אירועים קרובים ביומן.</p>'}</div></section>
-  <section class="card"><div class="sec"><span class="tape l">הצוות</span><span class="muted small">${S.members.length} חברות</span></div>
-   <div class="row" style="flex-wrap:wrap;gap:8px">${S.members.map(p=>`<span title="${esc(p.name)}">${av(p)}</span>`).join('')}</div>
-   <p class="small muted" style="margin-bottom:0">${S.members.filter(p=>p.email).length} מחוברות לפלטפורמה · ${S.tasks.filter(t=>t.status==='done').length} משימות הושלמו</p></section>
  </div>`;
 }
 
