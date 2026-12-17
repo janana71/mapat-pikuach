@@ -294,8 +294,8 @@ async function loadAll(){
  const[m,mv,t,mt,ma]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at')]);
  for(const r of[m,mv,t,mt,ma])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
  S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;
- const p=meP();if(!p&&ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
- $('whoami').textContent=p?p.name:(ui.adminName||ui.email);
+ const p=meP();if(ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
+ $('whoami').textContent=ui.adminName||(p?p.name:ui.email);
 }
 async function loadReg(){
  if(!ui.pk){S.reg={no:true};if(route()==='regions')render();return}
@@ -340,7 +340,7 @@ function home(){
  const evs=S.meetings.filter(e=>e.day>=TODAY).slice(0,4);
  const nextMs=S.moves.flatMap(x=>(x.milestones||[]).filter(s=>!s.ok&&s.d>=TODAY).map(s=>({...s,mv:x}))).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,5);
  const axes=Object.entries(AX).map(([k,a])=>{const ms=S.moves.filter(x=>x.axis===k);const pr=ms.length?Math.round(ms.reduce((s,x)=>s+prog(x),0)/ms.length):0;return `<button class="ax hov" data-ax="${k}" style="background:${a.b}">${svg(a.i)}<b>${a.n}</b><div class="bar"><i style="width:${pr}%"></i></div><span class="small">${pr}% · ${ms.length} מהלכים</span></button>`}).join('');
- const d=new Date(),first=p?(p.kind==='ins'?p.name:p.name.split(' ')[0]):(ui.adminName||'');
+ const d=new Date(),first=ui.adminName||(p?(p.kind==='ins'?p.name:p.name.split(' ')[0]):'');
  const hr=d.getHours(),greet=hr<12?'בוקר טוב':hr<17?'צהריים טובים':'ערב טוב';
  return `<div class="hd"><div><span class="tape">יום ${DAYS[d.getDay()]}, ${d.getDate()} ב${MONF[d.getMonth()]}</span><h1 style="margin-top:12px">${greet}${first?', '+esc(first):''}</h1><p>${p?esc(p.role_title):'מנהלת המערכת'} · ${YEAR}</p></div>
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
