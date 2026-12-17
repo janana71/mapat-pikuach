@@ -217,6 +217,7 @@ const SUPABASE_URL = "https://nkawacldcviqoxfvashd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_0qfNZRbSwcDsUjbT4nml9A_52BOYj7c";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const YEAR = 'תשפ"ז';
+const GCAL = '2898827c0eb8e483947c09d91d477bde8b34706495ea80bb25f17291ff0f13ae@group.calendar.google.com';
 
 const AX={lead:{n:'מנהיגות',c:'#b7791f',b:'var(--yel)',i:'compass'},grow:{n:'צמיחה',c:'#2f8f6b',b:'var(--mint)',i:'sprout'},data:{n:'נתונים',c:'#c8553d',b:'var(--peach)',i:'chart'},ped:{n:'פדגוגיה',c:'#7c5cc4',b:'var(--lil)',i:'cap'}};
 const ST={plan:'בתכנון',go:'בביצוע',risk:'בסיכון',done:'הושלם'};
@@ -476,7 +477,10 @@ function calendar(){
  const rows=cells.slice(35).every(c=>c.out)?cells.slice(0,35):cells;
  const evm=S.meetings.filter(e=>e.day.startsWith(ui.ym));
  return `<div class="hd"><div><h1>יומן וישיבות הנהלה</h1><p>סדר יום, החלטות ומשימות לכל ישיבה</p></div>${canMeet()?'<button class="btn" data-newev>ישיבה או אירוע חדש</button>':''}</div>
- <div class="src"><span class="dot" style="background:var(--acc)"></span>החיבור ליומן Google המשותף יתווסף כשהיומן ייפתח</div>
+ <section class="card"><div class="sec"><span class="tape">היומן המשותף של הצוות</span><a href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(GCAL)}" target="_blank" rel="noopener">הוספה ליומן Google שלי</a></div>
+  <iframe title="יומן צוות הנהלת גיל הרך" src="https://calendar.google.com/calendar/embed?src=${encodeURIComponent(GCAL)}&ctz=Asia%2FJerusalem&hl=iw&wkst=1&showTitle=0&showPrint=0&showCalendars=0&showTz=0&mode=${innerWidth<700?'AGENDA':'MONTH'}" style="width:100%;height:${innerWidth<700?480:620}px;border:0;border-radius:16px;background:#fff"></iframe>
+  <p class="small muted" style="margin:8px 0 0">היומן נראה למי שמחוברת ל-Google עם מייל שהיומן שותף איתו.</p></section>
+ <div class="sec" style="margin-top:22px"><span class="tape p">ישיבות הנהלה: סדר יום והחלטות</span></div>
  <section class="card"><div class="calhd"><button class="nb" id="prevM" aria-label="חודש קודם">→</button><h2>${MONF[mo-1]} ${y}</h2><button class="nb" id="nextM" aria-label="חודש הבא">←</button></div>
  <div class="cal">${['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'].map(d=>`<div class="dn">${d}</div>`).join('')}${rows.map(c=>`<div class="cd ${c.out?'out':''} ${c.ds===TODAY?'today':''}"><b>${c.n}</b>${S.meetings.filter(e=>e.day===c.ds).map(e=>`<button class="ce ${e.is_mgmt?'mg':''}" data-ev="${e.id}">${esc(e.title)}</button>`).join('')}</div>`).join('')}</div></section>
  <div class="sec" style="margin-top:22px"><span class="tape m">אירועי החודש</span></div>
