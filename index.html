@@ -395,7 +395,7 @@ function glance(){
  const angs=[-90,-30,30,90,150,210];
  const arc=(a1,a2)=>{const[x1,y1]=P(a1),[x2,y2]=P(a2);return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A35 35 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`};
  const ray=a=>{const c=Math.cos(a*Math.PI/180),s2=Math.sin(a*Math.PI/180);return `<line x1="${(50+17*c).toFixed(2)}" y1="${(50+17*s2).toFixed(2)}" x2="${(50+21.5*c).toFixed(2)}" y2="${(50+21.5*s2).toFixed(2)}"/>`};
- return `<div class="glw"><img class="gll" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז" style="border-radius:50%"><div class="gl" aria-label="המחוז במבט על">
+ return `<div class="glw"><img class="gll" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז" style="border-radius:50%;width:min(100%,120px)"><div class="gl" aria-label="המחוז במבט על">
   <svg class="arr" viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a98f86"/></marker></defs>
    <g fill="none" stroke="#a98f86" stroke-width=".55" stroke-linecap="round" marker-start="url(#ah)" marker-end="url(#ah)">${angs.map(a=>arc(a+22,a+38)).join('')}${angs.map(ray).join('')}</g></svg>
   ${B(-90,'#d9f2e6','#8fcfb1','compass',`<b style="font-size:clamp(13px,3.6cqw,19px)">${esc(nirit?.name||'')}</b><span>${esc(nirit?.role_title||'מפקחת מתאמת')}</span>`,nirit?'#p-'+nirit.id:'')}
