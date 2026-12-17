@@ -208,6 +208,15 @@ main{padding:18px 14px 110px}
 .lib a:last-child{border:0}.lib a:hover{color:var(--acc)}
 .ico{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none;font-size:12px;font-weight:600;color:#3b2a24}
 .lib small{color:var(--mute);margin-inline-start:auto;font-size:13px}
+.gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;justify-items:center;align-items:center;max-width:820px;margin:0 auto;padding:10px 0}
+.bub{width:min(100%,190px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:14px;color:#3b2a24;box-shadow:inset 0 -10px 24px #ffffff80,0 10px 26px #b9877a26;animation:bob 6s ease-in-out infinite;text-decoration:none}
+.bub:nth-child(2n){animation-delay:-3s}.bub .ic{width:30px;height:30px;margin-bottom:2px}
+.bub b{font-size:clamp(26px,3.4vw,38px);line-height:1}.bub span{font-size:14px;line-height:1.25}
+.bub.ctr{width:min(100%,230px);background:radial-gradient(circle at 50% 35%,#fff8e6,#fde9b0)}.bub.ctr b{font-size:clamp(22px,2.6vw,28px)}
+.bub small{font-size:12px;color:#86675d}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@media(max-width:640px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}.gl .ctr{grid-column:1/-1;order:-1}.gl .sp{display:none}}
+
 </style>
 
 <script>
@@ -252,7 +261,7 @@ const MOT={compass:'spin',sprout:'grow',chart:'grow',cal:'wig',map2:'wig'};
 const svg=k=>`<svg class="ic ${MOT[k]||''}" viewBox="0 0 24 24" aria-hidden="true">${I[k].replace(/<(path|circle|rect)/g,'<$1 pathLength="1"')}</svg>`;
 const tagH=ax=>`<span class="tag" style="background:${AX[ax].b}">${svg(AX[ax].i)}${AX[ax].n}</span>`;
 
-const S={members:[],moves:[],tasks:[],meetings:[],mats:[],reg:null};
+const S={members:[],moves:[],tasks:[],meetings:[],mats:[],settings:{},reg:null};
 const ui={kind:null,me:null,email:'',plan:null,ax:'all',ym:TODAY.slice(0,7),open:null};
 const mgr=()=>ui.kind==='admin'||ui.kind==='coord';
 const pid=id=>S.members.find(p=>p.id===id);
@@ -291,19 +300,19 @@ async function boot(){
  loadReg();
 }
 async function loadAll(){
- const[m,mv,t,mt,ma]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at')]);
- for(const r of[m,mv,t,mt,ma])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
- S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;
+ const[m,mv,t,mt,ma,st]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*')]);
+ for(const r of[m,mv,t,mt,ma,st])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
+ S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
  const p=meP();if(ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
  $('whoami').textContent=ui.adminName||(p?p.name:ui.email);
 }
 async function loadReg(){
  if(!ui.pk){S.reg={no:true};if(route()==='regions')render();return}
  const q=t=>sb.from(t).select('*').range(0,9999);
- const[s,a,l,sp]=await Promise.all([q('pk_supervisors'),q('pk_authorities'),q('pk_leads'),q('pk_stem_spaces')]);
- if([s,a,l,sp].some(r=>r.error)){S.reg={no:true};return}
- S.reg={sups:s.data,auth:a.data.filter(x=>x.year===YEAR),leads:l.data.filter(x=>x.year===YEAR),spaces:sp.data.filter(x=>x.year===YEAR)};
- if(route()==='regions')render();
+ const[s,a,l,sp,sf]=await Promise.all([q('pk_supervisors'),q('pk_authorities'),q('pk_leads'),q('pk_stem_spaces'),q('pk_staff')]);
+ if([s,a,l,sp,sf].some(r=>r.error)){S.reg={no:true};return}
+ S.reg={sups:s.data,auth:a.data.filter(x=>x.year===YEAR),leads:l.data.filter(x=>x.year===YEAR),spaces:sp.data.filter(x=>x.year===YEAR),staff:sf.data.filter(x=>x.year===YEAR)};
+ if(['regions','main'].includes(route()))render();
 }
 async function upd(tbl,row,patch){
  Object.assign(row,patch);render();
@@ -346,6 +355,8 @@ function home(){
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
  <section class="hero" aria-label="מצפן המחוז ${YEAR}">${axes}</section>
  ${groupsBlock()}
+ <div class="sec" style="margin-top:6px"><span class="tape l">המחוז במבט על</span></div>
+ <section class="card" style="margin-bottom:16px">${glance()}</section>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
   <section class="card"><div class="sec"><span class="tape m">אבני דרך קרובות</span><a href="#moves">לכל המהלכים</a></div>
    <div class="list">${nextMs.map(s=>`<div class="ev" data-mv="${s.mv.id}" style="cursor:pointer"><div class="date"><b>${+s.d.slice(8)}</b><small>${MON[+s.d.slice(5,7)-1]}</small></div><div><b style="font-weight:500">${esc(s.t)}</b><div class="small muted"><span class="dot" style="background:${AX[s.mv.axis].c}"></span> ${esc(s.mv.title)}</div></div></div>`).join('')||'<p class="muted small">עוד לא הוגדרו אבני דרך. פתחי מהלך והוסיפי אבני דרך עם תאריכים.</p>'}</div></section>
@@ -361,6 +372,26 @@ const GRP={int:{n:'מתכללות',b:'var(--mint)',i:'users'},ins:{n:'מדריכ
 const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
 const matList=(arr,mid,grp)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
  ${canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" style="flex-wrap:wrap"><input id="f_mt" placeholder="שם החומר" aria-label="שם החומר" required><input id="f_mu" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
+function glance(){
+ const R=S.reg&&!S.reg.no?S.reg:null,nirit=S.members.find(p=>p.kind==='coord');
+ const n=v=>v==null?'—':Number(v).toLocaleString('he-IL');
+ const sups=R?R.sups.length:null,gardens=R?R.auth.reduce((t,a)=>t+(a.gardens||0),0):null;
+ const ins=R?new Set(R.staff.filter(x=>x.role==='מדריכה').map(x=>x.name)).size:null,cons=R?new Set(R.staff.filter(x=>x.role==='יועצת').map(x=>x.name)).size:null;
+ const dist=S.members.filter(p=>p.kind==='ins').length,teach=S.settings.teachers_count;
+ const B=(bg,ic,inner,href)=>{const t=href?'a':'div';return `<${t} class="bub hov" ${href?`href="${href}"`:''} style="background:radial-gradient(circle at 50% 30%,#fffffff0,${bg})">${ic?svg(ic):''}${inner}</${t}>`};
+ return `<div class="gl" aria-label="המחוז במבט על">
+  ${B('#fde9b0','users',`<b>${n(sups)}</b><span>מפקחות</span>`,ui.pk?'#regions':'')}
+  ${B('#cdeee0','compass',`<b style="font-size:22px">${esc(nirit?.name||'')}</b><span>${esc(nirit?.role_title||'מפקחת מתאמת')}</span>`,nirit?'#p-'+nirit.id:'')}
+  ${B('#e6dcf5','users',`<span style="font-size:16px;font-weight:600">הנהלת הגיל הרך</span><span>ו-<b style="font-size:24px">${dist}</b> מדריכות מחוזיות</span>`,'#grp-ins')}
+  ${B('#d4e8f7','plans',`<span style="font-size:16px;font-weight:600">רכזת ייעוץ</span><span>ו-<b style="font-size:24px">${n(cons)}</b> יועצות</span>`,'')}
+  <div class="bub ctr">${svg('sprout')}<b>גיל הרך<br>מחוז מרכז</b><small>שיתופיות · השפעה · למידה · צמיחה</small></div>
+  ${B('#ead7f5','users',`<b>${n(ins)}</b><span>מדריכות צוותי פיקוח</span>`,'')}
+  <span class="sp"></span>
+  ${B('#f9d6cc','home',`<b>${n(gardens)}</b><span>גנים</span><b style="font-size:24px;margin-top:4px">${n(teach)}</b><span>גננות${mgr()?` <button class="lnk" data-editteach style="font-size:12px;padding:0;min-height:0">עדכון</button>`:''}</span>`,'')}
+  <span class="sp"></span>
+ </div>
+ <p class="small muted" style="text-align:center;margin:4px 0 0">${R?`מפקחות, גנים, מדריכות ויועצות: ממפת הפיקוח, ${YEAR}. מספר הגננות מוזן ידנית.`:'הנתונים ממפת הפיקוח נטענים…'}</p>`;
+}
 function groupsBlock(){
  const nirit=S.members.find(p=>p.kind==='coord');
  const card=(href,bg,icon,title,sub)=>`<a class="ax hov" href="${href}" style="background:${bg};text-decoration:none">${icon}<b>${title}</b><span class="small">${sub}</span></a>`;
@@ -507,9 +538,8 @@ function regions(){
  const n=R.sups.length;
  const per=R.sups.map(s=>({s,g:R.auth.filter(a=>a.supervisor_id===s.id).reduce((t,a)=>t+(a.gardens||0),0),a:R.auth.filter(a=>a.supervisor_id===s.id).length})).sort((a,b)=>b.g-a.g);
  const max=Math.max(1,...per.map(x=>x.g));
- return head+`<div class="grid g4">
-  <div class="kpi"><b>${n}</b><span>מפקחות ואזורי פיקוח</span></div>
-  <div class="kpi"><b>${gardens.toLocaleString('he-IL')}</b><span>גני ילדים</span></div>
+ return head+`<section class="card" style="margin-bottom:16px"><div class="sec"><span class="tape l">המחוז במבט על</span></div>${glance()}</section>
+ <div class="grid g4">
   <div class="kpi"><b>${R.spaces.length}</b><span>מרחבי STEM</span></div>
   <div class="kpi"><b>${new Set(R.auth.map(a=>a.name)).size}</b><span>רשויות</span></div></div>
  <div class="grid g2" style="margin-top:16px">
@@ -565,10 +595,11 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
+ if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
  if(d.goplan){ui.plan=d.goplan;location.hash='plans';return}
  if(d.rmmat){if(!confirm('להסיר את הקישור?'))return;if(await del('mh_materials',d.rmmat)){S.mats=S.mats.filter(m=>m.id!==d.rmmat);render();toast('הקישור הוסר')}return}
  if(d.cyc){const t=S.tasks.find(q=>q.id===d.cyc),o=['plan','go','risk','done'];return upd('mh_tasks',t,{status:o[(o.indexOf(t.status)+1)%4]})}
