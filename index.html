@@ -284,7 +284,7 @@ const seePlan=p=>ui.kind!=='ins'||p===ui.me;
 const canMeet=()=>['admin','coord','int'].includes(ui.kind);
 const prog=m=>{const a=m.milestones||[];return a.length?Math.round(a.filter(x=>x.ok).length/a.length*100):0};
 const initials=n=>String(n||'?').replace(/^(מדריכת|רכזת) /,'').split(' ').map(w=>w[0]).slice(0,2).join('');
-const av=(p,sz)=>p?`<span class="av" style="background:${p.c}${sz?`;width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;border:0`:''}">${esc(initials(p.name))}</span>`:'';
+const av=(p,sz)=>p?`<span class="av" style="background:${p.c}${sz?`;width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;border:0`:''}">${esc(initials(p.person_name||p.name))}</span>`:'';
 const stb=s=>`<span class="st ${s}">${ST[s]}</span>`;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
 
@@ -421,7 +421,7 @@ function groupsBlock(){
 function groupPage(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
  return `<div class="hd"><div><a href="#main" class="small">→ לדף הבית</a><h1 style="margin-top:8px">${G.n}</h1><p>לחיצה על שם פותחת את החומרים, המהלכים והמשימות שלה</p></div></div>
- <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start">${av(p)}<b style="font-size:19px">${esc(p.name)}</b><span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a>`}).join('')}</div>
+ <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a>`}).join('')}</div>
  ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span><span class="muted small">${shared.length}</span></div>${matList(shared,null,'int')}</section>`:''}`;
 }
 function personPage(id){
@@ -429,7 +429,7 @@ function personPage(id){
  const tk=S.tasks.filter(t=>t.person_id===id),mats=S.mats.filter(m=>m.member_id===id);
  const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
- return `<div class="hd"><div><a href="${back[0]}" class="small">→ ${back[1]}</a><div class="ph" style="margin-top:10px">${av(p)}<div><h1>${esc(p.name)}</h1><p>${esc(p.role_title)}${p.domain?' · '+esc(p.domain):''}</p></div></div></div></div>
+ return `<div class="hd"><div><a href="${back[0]}" class="small">→ ${back[1]}</a><div class="ph" style="margin-top:10px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div></div>
  <div class="grid g2">
   <section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>
   <section class="card"><div class="sec"><span class="tape m">מהלכים שהיא משתתפת בהם</span><span class="muted small">${own.length+part.length}</span></div>
@@ -578,8 +578,8 @@ function library(){
 function team(){
  if(ui.kind!=='admin')return '<p class="muted">אין הרשאה.</p>';
  return `<div class="hd"><div><h1>צוות והרשאות</h1><p>מי שיש לה מייל כאן יכולה להיכנס למרחב הניהול. ההרשאה נקבעת לפי התפקיד.</p></div></div>
- <section class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>שם</th><th>תפקיד</th><th>מייל Google</th><th></th></tr></thead><tbody>
- ${S.members.map(p=>`<tr><td><input id="m_n_${p.id}" value="${esc(p.name)}" aria-label="שם"></td><td><select id="m_k_${p.id}" aria-label="תפקיד">${Object.entries(KIND).map(([k,n])=>`<option value="${k}" ${p.kind===k?'selected':''}>${n}</option>`).join('')}</select></td><td><input id="m_e_${p.id}" type="email" dir="ltr" value="${esc(p.email||'')}" placeholder="—" aria-label="מייל"></td><td><button class="btn" data-savemem="${p.id}" style="padding:8px 14px">שמירה</button></td></tr>`).join('')}
+ <section class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>כרטיס</th><th>שם המדריכה</th><th>תפקיד</th><th>מייל Google</th><th></th></tr></thead><tbody>
+ ${S.members.map(p=>`<tr><td><input id="m_n_${p.id}" value="${esc(p.name)}" aria-label="שם הכרטיס"></td><td><input id="m_p_${p.id}" value="${esc(p.person_name||'')}" placeholder="—" aria-label="שם המדריכה"></td><td><select id="m_k_${p.id}" aria-label="תפקיד">${Object.entries(KIND).map(([k,n])=>`<option value="${k}" ${p.kind===k?'selected':''}>${n}</option>`).join('')}</select></td><td><input id="m_e_${p.id}" type="email" dir="ltr" value="${esc(p.email||'')}" placeholder="—" aria-label="מייל"></td><td><button class="btn" data-savemem="${p.id}" style="padding:8px 14px">שמירה</button></td></tr>`).join('')}
  </tbody></table>
  <p class="small muted">מתכללת רואה את כל תוכניות העבודה ועורכת מהלכים שהיא שותפה בהם. מדריכה רואה ועורכת רק את התוכנית שלה. המפקחת המתאמת עורכת הכול.</p></section>`;
 }
@@ -628,7 +628,7 @@ document.addEventListener('click',async e=>{
  if(d.delmove!=null){if(!confirm('למחוק את המהלך? המשימות המקושרות יישארו בלי מהלך.'))return;if(await del('mh_moves',x.id)){S.moves=S.moves.filter(m=>m.id!==x.id);S.tasks.forEach(t=>{if(t.move_id===x.id)t.move_id=null});closeS();render();toast('המהלך נמחק')}return}
  if(d.deltask!=null){const id=ui.open[1];if(!confirm('למחוק את המשימה?'))return;if(await del('mh_tasks',id)){S.tasks=S.tasks.filter(t=>t.id!==id);closeS();render();toast('המשימה נמחקה')}return}
  if(d.delev!=null){if(!confirm('למחוק את האירוע?'))return;if(await del('mh_meetings',ev.id)){S.meetings=S.meetings.filter(m=>m.id!==ev.id);closeS();render()}return}
- if(d.savemem){const id=d.savemem,p=pid(id),email=$('m_e_'+id).value.trim().toLowerCase()||null;const patch={name:$('m_n_'+id).value.trim()||p.name,kind:$('m_k_'+id).value,email};const{error}=await sb.from('mh_members').update(patch).eq('id',id);if(error)toast('לא נשמר: '+(error.message.includes('unique')?'המייל כבר משויך לחברת צוות אחרת':error.message));else{Object.assign(p,patch);toast('נשמר');render()}return}
+ if(d.savemem){const id=d.savemem,p=pid(id),email=$('m_e_'+id).value.trim().toLowerCase()||null;const patch={name:$('m_n_'+id).value.trim()||p.name,person_name:$('m_p_'+id).value.trim()||null,kind:$('m_k_'+id).value,email};const{error}=await sb.from('mh_members').update(patch).eq('id',id);if(error)toast('לא נשמר: '+(error.message.includes('unique')?'המייל כבר משויך לחברת צוות אחרת':error.message));else{Object.assign(p,patch);toast('נשמר');render()}return}
  if(d.task)return openS('task',d.task);
  if(d.newtask!=null)return openS('task','new');
  if(d.newev!=null)return openS('ev','new');
