@@ -59,6 +59,23 @@ main{padding:18px 14px 110px}
 .gbox h1{font-size:30px}.gbox .logo{margin:0 auto;width:64px;height:64px;border-radius:22px}.gbox .logo .ic{width:34px;height:34px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:12px 18px;font-weight:500;min-height:48px}
 .hidden{display:none!important}
+.sp-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 10px}.sp-h h2{font-size:24px;color:#4a86c5}.qh{color:#d4505a;font-size:15px;font-weight:500;transform:rotate(-3deg);display:inline-block}
+.sph{display:flex;gap:10px;flex-wrap:wrap}.sph span,.sph input{border:2px solid #8fb6de;background:var(--card);border-radius:10px;padding:8px 14px;font-size:15px;text-align:center}
+.pt-wrap{overflow-x:auto}
+.ptbl{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,.8fr) minmax(200px,1.4fr) minmax(240px,1.7fr) minmax(190px,1.2fr);gap:10px;min-width:960px}
+.ptbl .th{text-align:center;padding:4px 6px}.ptbl .th b{display:block;font-size:20px;color:#4a86c5;line-height:1.15}.ptbl .th .qh{margin-top:4px}
+.pc{background:var(--card);border:2px solid #8fb6de;border-radius:14px;padding:12px;font-size:15px;line-height:1.5}
+.pc p{margin:0 0 6px}.pc p:last-child{margin:0}
+.pc.min{background:#5b8fc9;border-color:#5b8fc9;color:#fff;font-weight:600;font-size:17px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.pc.pr{background:none;border:0;padding:0;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.pill{background:#5b8fc9;color:#fff;border:0;border-radius:10px;padding:10px;text-align:center;font-weight:600;font-size:15px}
+.pill.off{background:var(--card);color:var(--mute);border:1px dashed #8fb6de;font-weight:400}
+.pc textarea{width:100%;min-height:120px;field-sizing:content;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);resize:vertical}
+.pc.min textarea{color:var(--ink);font-weight:500}
+.pnd{border:2px solid #8fb6de;border-radius:14px;background:var(--card);padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){.ptbl{display:block;min-width:0}.ptbl .th{display:none}.prow{border:2px dashed var(--line);border-radius:16px;padding:10px;margin-bottom:14px;display:grid;gap:8px}.pc::before{content:attr(data-l);display:block;font-size:12px;color:#4a86c5;font-weight:600;margin-bottom:4px}.pc.min::before{color:#e8f0fa}}
+@media(min-width:761px){.prow{display:contents}}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:-1px;position:relative;z-index:1}
 .ptab{border:0;border-radius:18px 18px 0 0;padding:12px 20px;font-size:17px;font-weight:500;background:color-mix(in srgb,var(--pc) 55%,var(--bg));color:#3b2a24;min-height:48px;display:flex;gap:8px;align-items:center}
 .ptab small{font-size:12px;background:#ffffffaa;border-radius:999px;padding:1px 8px}
@@ -278,7 +295,7 @@ const MOT={compass:'spin',sprout:'grow',chart:'grow',cal:'wig',map2:'wig'};
 const svg=k=>`<svg class="ic ${MOT[k]||''}" viewBox="0 0 24 24" aria-hidden="true">${I[k].replace(/<(path|circle|rect)/g,'<$1 pathLength="1"')}</svg>`;
 const tagH=ax=>`<span class="tag" style="background:${AX[ax].b}">${svg(AX[ax].i)}${AX[ax].n}</span>`;
 
-const S={members:[],moves:[],tasks:[],meetings:[],mats:[],projects:[],settings:{},reg:null};
+const S={members:[],moves:[],tasks:[],meetings:[],mats:[],projects:[],plans:[],prows:[],settings:{},reg:null};
 const ui={kind:null,me:null,email:'',plan:null,ax:'all',ym:TODAY.slice(0,7),open:null};
 const mgr=()=>ui.kind==='admin'||ui.kind==='coord';
 const pid=id=>S.members.find(p=>p.id===id);
@@ -317,9 +334,9 @@ async function boot(){
  loadReg();
 }
 async function loadAll(){
- const[m,mv,t,mt,ma,st,pj]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*'),sb.from('mh_projects').select('*').order('sort')]);
- for(const r of[m,mv,t,mt,ma,st,pj])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
- S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.projects=pj.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
+ const[m,mv,t,mt,ma,st,pj,pl,pr]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*'),sb.from('mh_projects').select('*').order('sort'),sb.from('mh_plans').select('*').order('sort').order('updated_at'),sb.from('mh_plan_rows').select('*').order('sort')]);
+ for(const r of[m,mv,t,mt,ma,st,pj,pl,pr])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
+ S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.projects=pj.data;S.plans=pl.data;S.prows=pr.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
  const p=meP();if(ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
  $('whoami').textContent=ui.adminName||(p?p.name:ui.email);
 }
@@ -336,6 +353,7 @@ async function upd(tbl,row,patch){
  const{error}=await sb.from(tbl).update({...patch,updated_at:new Date().toISOString()}).eq('id',row.id);
  if(error){toast('לא נשמר: '+error.message);await loadAll();render()}
 }
+async function quiet(tbl,row,patch){Object.assign(row,patch);const{error}=await sb.from(tbl).update({...patch,updated_at:new Date().toISOString()}).eq('id',row.id);if(error){toast('לא נשמר: '+error.message);await loadAll();render()}else toast('נשמר')}
 async function ins(tbl,row){
  const{data,error}=await sb.from(tbl).insert(row).select().single();
  if(error){toast('לא נשמר: '+error.message);return null}
@@ -534,6 +552,36 @@ function linkSheet(kind,id){
  <p class="small muted">${isP?'סמני את המהלכים שהפרויקט משרת.':'סמני את המהלכים שהיא שותפה בהם. מובילת מהלך משתנה מתוך כרטיס המהלך.'}</p>
  <div class="blk">${S.moves.map(x=>{const own=!isP&&(x.owner_id===id||m.kind==='coord'),on=isP?(p.move_ids||[]).includes(x.id):own||(x.partners||[]).includes(id);return `<label class="ms" style="grid-template-columns:28px minmax(0,1fr) auto"><input type="checkbox" data-lk="${kind}|${id}|${x.id}" ${on?'checked':''} ${own?'disabled':''}><span>${x.code?`<span class="code">${esc(x.code)} · </span>`:''}${esc(x.title)}</span>${own?`<span class="small muted">${m.kind==='coord'?'שותפה קבועה':'מובילה'}</span>`:tagH(x.axis)}</label>`}).join('')}</div>`;
 }
+const PRINC=['מנהיגות','מענה למגוון ופרסונליזציה','אוריינות','כשירות ומיומנות','חוסן ולכידות'];
+const lines=t=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>`<p>${esc(x)}</p>`).join('');
+function planView(pl,ed){
+ const rows=S.prows.filter(r=>r.plan_id===pl.id).sort((a,b)=>a.sort-b.sort),E=ed&&ui.pedit;
+ const TH=[['מהלכי','משרד החינוך','על מה נשפיע?'],['עקרונות','מחוזיים',''],['יעדים/אתגרים','','מה נרצה לקדם?'],['דרכי פעולה במרחב','','איך נשפיע?'],['מדדי תוצאה','','לאן נרצה להגיע?']];
+ const ta=(r,f,ph)=>`<textarea data-prow="${r.id}|${f}" placeholder="${ph}" aria-label="${ph}">${esc(r[f]||'')}</textarea>`;
+ return `<section class="card" style="margin-top:12px">
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+   ${E?`<input data-pfield="${pl.id}|title" value="${esc(pl.title)}" aria-label="שם התכנית" style="font-size:24px;font-weight:600;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg);flex:1;min-width:200px">`:`<h2 style="font-size:clamp(24px,3vw,32px);color:#4a86c5">${esc(pl.title)}</h2>`}
+   <div class="edbar"><span class="tape">${esc(pl.year)}</span>${ed?`<button class="btn ${ui.pedit?'':'ghost'}" data-pedit style="${ui.pedit?'':'background:var(--pri2);color:#3b2a24'}">${ui.pedit?'סיום עריכה':'עריכה'}</button>`:'<span class="lock">צפייה בלבד</span>'}</div></div>
+  ${E?`<label class="small muted" style="display:flex;gap:8px;align-items:center;margin-top:6px">פרויקט:<select data-pfield="${pl.id}|project_id" style="border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg)"><option value="">ללא</option>${S.projects.filter(x=>x.member_id===pl.member_id).map(x=>`<option value="${x.id}" ${pl.project_id===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>`:''}
+  <div class="sp-h"><h2>מרחבי השפעה</h2><span class="qh">היכן ועם מי משפיע?</span></div>
+  <div class="sph">${(pl.spheres||[]).map((x,i)=>E?`<span style="display:flex;gap:4px;align-items:center">${esc(x)}<button class="rm" data-rmsph="${pl.id}|${i}" aria-label="הסרה" style="width:28px;height:28px">✕</button></span>`:`<span>${esc(x)}</span>`).join('')}${E?`<form class="add" data-f="sph" data-plan="${pl.id}" style="margin:0"><input name="v" placeholder="מרחב השפעה נוסף" aria-label="מרחב השפעה נוסף"><button class="btn">הוספה</button></form>`:''}</div>
+  <div class="pt-wrap" style="margin-top:18px"><div class="ptbl">
+   ${TH.map(h=>`<div class="th"><b>${h[0]}</b>${h[1]?`<b>${h[1]}</b>`:''}${h[2]?`<span class="qh">${h[2]}</span>`:''}</div>`).join('')}
+   ${rows.map(r=>{const mv=S.moves.find(m=>m.id===r.move_id);return `<div class="prow">
+    <div class="pc min" data-l="מהלכי משרד החינוך">${E?ta(r,'ministry','מהלך משרד החינוך')+`<select data-prow="${r.id}|move_id" aria-label="מהלך מחוזי מקושר" style="border-radius:8px;padding:4px;font-size:13px"><option value="">קישור למהלך מחוזי…</option>${S.moves.map(m=>`<option value="${m.id}" ${r.move_id===m.id?'selected':''}>${esc((m.code?m.code+' · ':'')+m.title)}</option>`).join('')}</select><button class="lnk" data-delprow="${r.id}" style="color:#fff">מחיקת השורה</button>`:lines(r.ministry)+(mv?`<button class="tag" data-mv="${mv.id}" style="background:#fff;color:#3b2a24;border:0;align-self:center;font-weight:500">${esc(mv.code||'')} מהלך מחוזי</button>`:'')}</div>
+    <div class="pc pr" data-l="עקרונות מחוזיים">${(E?PRINC:(r.principles||[])).map(x=>E?`<button class="pill ${(r.principles||[]).includes(x)?'':'off'}" data-princ="${r.id}|${x}">${x}</button>`:`<div class="pill">${esc(x)}</div>`).join('')}</div>
+    <div class="pc" data-l="יעדים/אתגרים">${E?ta(r,'goal','מה נרצה לקדם?'):lines(r.goal)}</div>
+    <div class="pc" data-l="דרכי פעולה במרחב">${E?ta(r,'actions','איך נשפיע? שורה לכל דרך פעולה'):lines(r.actions)}</div>
+    <div class="pc" data-l="מדדי תוצאה">${E?ta(r,'metrics','לאן נרצה להגיע? שורה לכל מדד'):lines(r.metrics)}</div></div>`}).join('')}
+  </div></div>
+  ${E?`<button class="btn" data-addprow="${pl.id}" style="margin-top:12px">+ שורה חדשה</button>`:''}
+  ${rows.length||E?'':'<p class="muted">התכנית עוד ריקה. לחצי "עריכה" כדי להוסיף שורות.</p>'}
+  <div class="pnd" style="margin-top:18px">${(pl.needs||[]).map((x,i)=>`<div class="row" style="align-items:flex-start"><span style="flex:1">${esc(x)}</span>${E?`<button class="rm" data-rmneed="${pl.id}|${i}" aria-label="הסרה">✕</button>`:''}</div>`).join('')||'<span class="muted small">עוד לא הוגדרו צרכי למידה.</span>'}
+   ${E?`<form class="add" data-f="need" data-plan="${pl.id}" style="margin:0;grid-column:1/-1"><input name="v" placeholder="צורך למידה נוסף" aria-label="צורך למידה נוסף"><button class="btn">הוספה</button></form>`:''}</div>
+  <h2 style="text-align:center;color:#4a86c5;font-size:22px;margin-top:10px">צרכי הלמידה</h2>
+  ${E?`<p style="text-align:center"><button class="lnk" data-delplan="${pl.id}" style="color:var(--risk)">מחיקת התכנית</button></p>`:''}
+ </section>`;
+}
 function plans(){
  const vis=S.members.filter(p=>seePlan(p.id));
  const team=ui.kind!=='ins';
@@ -541,16 +589,19 @@ function plans(){
  const isTeam=ui.plan==='_team',p=isTeam?null:pid(ui.plan);
  const ts=S.tasks.filter(t=>isTeam?!t.person_id:t.person_id===ui.plan);
  const ed=isTeam?mgr():canPlan(ui.plan);
- const by={};ts.forEach(t=>(by[t.move_id||'_']=by[t.move_id||'_']||[]).push(t));
+ const pls=isTeam?[]:S.plans.filter(x=>x.member_id===ui.plan);
+ ui.psel=ui.psel||{};const cur=pls.find(x=>x.id===ui.psel[ui.plan])||pls[0];
  const done=ts.filter(t=>t.status==='done').length;
- return `<div class="hd"><div><h1>תוכניות עבודה</h1><p>כל חברת צוות מנהלת את התוכנית שלה, וכל משימה מקושרת למהלך מחוזי</p></div></div>
- ${vis.length>1||team?`<div class="ppl">${team?`<button class="pp ${isTeam?'on':''}" data-pp="_team"><span class="av" style="background:var(--yel)">${svg('users')}</span><small>משימות צוות</small></button>`:''}${vis.map(q=>`<button class="pp ${q.id===ui.plan?'on':''}" data-pp="${q.id}">${av(q)}<small>${esc(q.name.replace(/^(מדריכת|רכזת) /,''))}</small></button>`).join('')}</div>`:''}
- <section class="card"><div class="ph">${isTeam?`<span class="av" style="background:var(--yel)">${svg('users')}</span>`:av(p)}<div style="flex:1"><h2 style="font-size:24px">${isTeam?'משימות צוות':esc(p?.name)}</h2><div class="muted">${isTeam?'משימות משותפות שאין להן אחראית אחת':esc(p?.role_title||'')} · ${ts.length} משימות · ${done} הושלמו</div></div>${ed?`<button class="btn" data-newtask>משימה חדשה</button>`:'<span class="lock">צפייה בלבד</span>'}</div>
-  <div class="bar" style="margin-top:14px"><i style="width:${ts.length?done/ts.length*100:0}%;background:var(--pri)"></i></div></section>
- ${Object.entries(by).map(([mid,arr])=>{const m=S.moves.find(x=>x.id===mid);return `<section class="card goal"><h3 ${m?`data-mv="${mid}" style="cursor:pointer"`:''}>${m?`<span class="dot" style="background:${AX[m.axis].c}"></span>${esc(m.title)}`:'ללא מהלך מקושר'}</h3>${m?`<div class="small muted" style="margin-bottom:6px">ציר ${AX[m.axis].n}</div>`:''}
-  <div class="list">${arr.map(t=>`<div class="tk"><b style="font-weight:500;cursor:pointer" data-task="${t.id}">${esc(t.title)}</b>${ed?`<button class="st ${t.status}" data-cyc="${t.id}" title="לחיצה לשינוי סטטוס">${ST[t.status]}</button>`:stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:t.period?`<span>${esc(t.period)}</span>`:''}${t.metric?`<span>מדד: ${esc(t.metric)}</span>`:''}${isTeam&&t.owners_text?`<span>${esc(t.owners_text)}</span>`:''}</div></div>`).join('')}</div></section>`}).join('')||`<section class="card goal"><p class="muted" style="margin:0">אין עדיין משימות בתוכנית.${ed?' אפשר להתחיל ב"משימה חדשה".':''}</p></section>`}`;
+ const people=vis.length>1||team?`<div class="ppl">${team?`<button class="pp ${isTeam?'on':''}" data-pp="_team"><span class="av" style="background:var(--yel)">${svg('users')}</span><small>משימות צוות</small></button>`:''}${vis.map(q=>`<button class="pp ${q.id===ui.plan?'on':''}" data-pp="${q.id}">${av(q)}<small>${esc((q.person_name||q.name).replace(/^(מדריכת|רכזת) /,''))}</small></button>`).join('')}</div>`:'';
+ const taskList=`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape l">משימות</span>${ed?`<button class="btn" data-newtask>משימה חדשה</button>`:''}</div><div class="bar" style="margin-bottom:8px"><i style="width:${ts.length?done/ts.length*100:0}%;background:var(--pri)"></i></div>
+  <div class="list">${ts.map(t=>{const m=S.moves.find(x=>x.id===t.move_id);return `<div class="tk"><b style="font-weight:500;cursor:pointer" data-task="${t.id}">${esc(t.title)}</b>${ed?`<button class="st ${t.status}" data-cyc="${t.id}" title="לחיצה לשינוי סטטוס">${ST[t.status]}</button>`:stb(t.status)}<div class="meta">${m?`<span><span class="dot" style="background:${AX[m.axis].c}"></span> ${esc(m.code||'')} ${esc(m.title)}</span>`:''}${t.due?`<span>יעד: ${fd(t.due)}</span>`:t.period?`<span>${esc(t.period)}</span>`:''}${isTeam&&t.owners_text?`<span>${esc(t.owners_text)}</span>`:''}</div></div>`}).join('')||'<p class="muted small">אין עדיין משימות.</p>'}</div></section>`;
+ return `<div class="hd"><div><h1>תוכניות עבודה</h1><p>התכנית האסטרטגית של כל חברת צוות, לפי המבנה המחוזי, ומתחתיה המשימות</p></div></div>
+ ${people}
+ <section class="card"><div class="ph">${isTeam?`<span class="av" style="background:var(--yel)">${svg('users')}</span>`:av(p)}<div style="flex:1"><h2 style="font-size:24px">${isTeam?'משימות צוות':esc(p?.person_name||p?.name)}</h2><div class="muted">${isTeam?'משימות משותפות שאין להן אחראית אחת':esc(p?.person_name?p.name:p?.role_title||'')}</div></div></div>
+ ${!isTeam&&(pls.length||ed)?`<div class="ptabs" style="margin-top:14px">${pls.map((x,i)=>`<button class="ptab ${x===cur?'on':''}" data-psel="${x.id}" style="--pc:${['#dceaf7','#cdeee0','#fbdcd3','#ece2f7'][i%4]}">${esc(x.title.replace(/^תכנית אסטרטגית\s*[–-]\s*/,''))}</button>`).join('')}${ed?`<button class="ptab" data-newplan style="--pc:#fdecc0">+ תכנית חדשה</button>`:''}</div>`:''}</section>
+ ${cur?planView(cur,ed):!isTeam?'<section class="card" style="margin-top:12px"><p class="muted" style="margin:0">עוד אין תכנית אסטרטגית.'+(ed?' אפשר ליצור אחת ב"+ תכנית חדשה".':'')+'</p></section>':''}
+ ${taskList}`;
 }
-
 function calendar(){
  const[y,mo]=ui.ym.split('-').map(Number);
  const start=new Date(y,mo-1,1).getDay();
@@ -644,6 +695,8 @@ document.addEventListener('change',e=>{
  else if(t.id==='mv_owner')upd('mh_moves',x,{owner_id:t.value||null,partners:(x.partners||[]).filter(p=>p!==t.value)});
  else if(t.id==='mv_title'&&t.value.trim())upd('mh_moves',x,{title:t.value.trim()});
  else if(t.id==='mv_why')upd('mh_moves',x,{why:t.value.trim()});
+ else if(t.dataset.prow){const[id,f]=t.dataset.prow.split('|'),row=S.prows.find(q=>q.id===id);f==='move_id'?upd('mh_plan_rows',row,{[f]:t.value||null}):quiet('mh_plan_rows',row,{[f]:t.value.trim()||null})}
+ else if(t.dataset.pfield){const[id,f]=t.dataset.pfield.split('|'),pl=S.plans.find(q=>q.id===id);(f==='project_id'?upd:quiet)('mh_plans',pl,{[f]:t.value.trim()||(f==='title'?'תכנית אסטרטגית':null)})}
  else if(t.dataset.lk){const[k,id,mid]=t.dataset.lk.split('|');
   if(k==='plink'){const p=S.projects.find(x=>x.id===id),a=new Set(p.move_ids||[]);t.checked?a.add(mid):a.delete(mid);const nv=[...a];p.move_ids=nv;sb.from('mh_projects').update({move_ids:nv}).eq('id',id).then(({error})=>{if(error){toast('לא נשמר: '+error.message);loadAll().then(render)}else render()})}
   else{const m=S.moves.find(x=>x.id===mid),a=new Set(m.partners||[]);t.checked?a.add(id):a.delete(id);upd('mh_moves',m,{partners:[...a]})}}
@@ -651,11 +704,20 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
+ if(d.pedit!=null){ui.pedit=!ui.pedit;render();return}
+ if(d.psel){ui.psel=ui.psel||{};ui.psel[ui.plan]=d.psel;render();return}
+ if(d.newplan!=null){const r=await ins('mh_plans',{member_id:ui.plan,title:'תכנית אסטרטגית',sort:S.plans.length+1});if(r){S.plans.push(r);ui.psel=ui.psel||{};ui.psel[ui.plan]=r.id;ui.pedit=true;render()}return}
+ if(d.delplan){if(!confirm('למחוק את התכנית כולה?'))return;if(await del('mh_plans',d.delplan)){S.plans=S.plans.filter(x=>x.id!==d.delplan);S.prows=S.prows.filter(x=>x.plan_id!==d.delplan);render();toast('התכנית נמחקה')}return}
+ if(d.addprow){const n=S.prows.filter(x=>x.plan_id===d.addprow).length;const r=await ins('mh_plan_rows',{plan_id:d.addprow,sort:n+1});if(r){S.prows.push(r);render()}return}
+ if(d.delprow){if(!confirm('למחוק את השורה?'))return;if(await del('mh_plan_rows',d.delprow)){S.prows=S.prows.filter(x=>x.id!==d.delprow);render()}return}
+ if(d.princ){const[id,x]=d.princ.split('|'),row=S.prows.find(q=>q.id===id),a=new Set(row.principles||[]);a.has(x)?a.delete(x):a.add(x);return upd('mh_plan_rows',row,{principles:PRINC.filter(p=>a.has(p))})}
+ if(d.rmsph){const[id,i]=d.rmsph.split('|'),pl=S.plans.find(q=>q.id===id);return upd('mh_plans',pl,{spheres:pl.spheres.filter((_,j)=>j!=i)})}
+ if(d.rmneed){const[id,i]=d.rmneed.split('|'),pl=S.plans.find(q=>q.id===id);return upd('mh_plans',pl,{needs:pl.needs.filter((_,j)=>j!=i)})}
  if(d.plink)return openS('plink',d.plink);
  if(d.mlink)return openS('mlink',d.mlink);
  if(d.ptab){const[a,b]=d.ptab.split('|');ui.ptab=ui.ptab||{};ui.ptab[a]=b;render();return}
@@ -695,6 +757,7 @@ document.addEventListener('submit',async e=>{
  if(f.dataset.f==='log'&&v('f_log'))return upd('mh_moves',x,{log:[...(x.log||[]),{d:TODAY,w:ui.me||'ז\'אנה',t:v('f_log')}]});
  if(f.dataset.f==='ag'&&v('f_ag'))return upd('mh_meetings',ev,{agenda:[...(ev.agenda||[]),v('f_ag')]});
  if(f.dataset.f==='dc'&&v('f_dc'))return upd('mh_meetings',ev,{decisions:[...(ev.decisions||[]),v('f_dc')]});
+ if(f.dataset.f==='sph'||f.dataset.f==='need'){const val=f.elements.v.value.trim();if(!val)return;const pl=S.plans.find(q=>q.id===f.dataset.plan),k=f.dataset.f==='sph'?'spheres':'needs';return upd('mh_plans',pl,{[k]:[...(pl[k]||[]),val]})}
  if(f.dataset.f==='mat'){const t=f.elements.t.value.trim(),u=f.elements.u.value.trim();if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}const r=await ins('mh_materials',{title:t,url:u,member_id:f.dataset.mid||null,grp:f.dataset.grp||null,project_id:f.dataset.proj||null,sort:99});if(r){S.mats.push(r);render();toast('החומר נוסף')}return}
  if(f.id==='memForm'){
   const id=f.dataset.id,row={name:v('mm_name'),person_name:v('mm_person')||null,domain:v('mm_domain')||null,role_title:v('mm_role')||KIND[$('mm_kind').value],kind:$('mm_kind').value,email:(v('mm_email')||'').toLowerCase()||null};
