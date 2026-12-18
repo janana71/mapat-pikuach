@@ -595,10 +595,10 @@ function planView(pl,ed){
   </div></div>
   ${E?`<button class="btn" data-addprow="${pl.id}" style="margin-top:12px">+ שורה חדשה</button>`:''}
   ${rows.length||E?'':'<p class="muted">התכנית עוד ריקה. לחצי "עריכה" כדי להוסיף שורות.</p>'}
-  ${mtssView(pl,E)}
   <div class="pnd" style="margin-top:18px">${(pl.needs||[]).map((x,i)=>`<div class="row" style="align-items:flex-start"><span style="flex:1">${esc(x)}</span>${E?`<button class="rm" data-rmneed="${pl.id}|${i}" aria-label="הסרה">✕</button>`:''}</div>`).join('')||'<span class="muted small">עוד לא הוגדרו צרכי למידה.</span>'}
    ${E?`<form class="add" data-f="need" data-plan="${pl.id}" style="margin:0;grid-column:1/-1"><input name="v" placeholder="צורך למידה נוסף" aria-label="צורך למידה נוסף"><button class="btn">הוספה</button></form>`:''}</div>
   <h2 style="text-align:center;color:#4a86c5;font-size:22px;margin-top:10px">צרכי הלמידה</h2>
+  ${mtssView(pl,E)}
   ${E?`<p style="text-align:center"><button class="lnk" data-delplan="${pl.id}" style="color:var(--risk)">מחיקת התכנית</button></p>`:''}
  </section>`;
 }
