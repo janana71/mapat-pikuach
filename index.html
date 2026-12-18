@@ -65,10 +65,11 @@ main{padding:18px 14px 110px}
 .ptab.on{background:var(--card);box-shadow:inset 0 5px 0 var(--pc)}
 .ptbody{border-start-start-radius:0}
 .blogo{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px #cde8b4}
-.mlogo{height:40px;width:auto;flex:none;background:#fff;border-radius:10px;padding:3px 8px}
+.logos{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:3px 10px 3px 3px;flex:none}
+.mlogo{height:40px;width:auto;flex:none}
 .foot{display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 14px 40px;max-width:1240px;margin:0 auto}
 .foot img{height:64px;width:auto;opacity:.95}
-@media(max-width:980px){.mlogo{display:none}.foot{padding-bottom:110px}.foot img{height:52px}}
+@media(max-width:980px){.mlogo{height:30px}.blogo{width:38px;height:38px}.brand>span:last-child{font-size:14px}.foot{padding-bottom:110px}.foot img{height:52px}}
 .um{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);white-space:nowrap}
 .lnk{border:0;background:none;color:var(--ink);text-decoration:underline;padding:6px;min-height:36px}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#3b2a24;color:#fff8f5;padding:10px 18px;border-radius:999px;z-index:99;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -107,10 +108,9 @@ main{padding:18px 14px 110px}
 
 <div id="gApp" class="hidden">
 <header class="top"><div class="topin">
- <div class="brand"><img class="blogo" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז"><span>מרחב ניהול הגיל הרך <small>· מחוז מרכז</small></span></div>
+ <div class="brand"><span class="logos"><img class="blogo" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז"><img class="mlogo" src="assets/logo-mahoz.png" alt="משרד החינוך – מחוז מרכז"></span><span>מרחב ניהול הגיל הרך <small>· מחוז מרכז</small></span></div>
  <nav id="sidenav" aria-label="ניווט ראשי"></nav>
- <img class="mlogo" src="assets/logo-mahoz.png" alt="משרד החינוך – מחוז מרכז">
- <div class="um"><span id="umx" style="display:flex;gap:2px"></span><span id="whoami"></span><button class="lnk" type="button" data-logout>יציאה</button></div>
+  <div class="um"><span id="umx" style="display:flex;gap:2px"></span><span id="whoami"></span><button class="lnk" type="button" data-logout>יציאה</button></div>
 </div></header>
 <main id="view"><p class="muted" style="text-align:center;padding:60px">טוענת נתונים…</p></main>
 <footer class="foot"><img src="assets/logo-mahoz.png" alt="משרד החינוך – מחוז מרכז"><img src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך" style="border-radius:50%"></footer>
@@ -372,7 +372,7 @@ function home(){
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
  <section class="hero" aria-label="מצפן המחוז ${YEAR}">${axes}</section>
  ${groupsBlock()}
- <div class="sec" style="margin-top:6px"><span class="tape l">המחוז במבט על</span></div>
+ <div class="sec" style="margin-top:6px"><span class="tape l">מבנה ארגוני</span></div>
  <section class="card" style="margin-bottom:16px">${glance()}</section>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
   <section class="card"><div class="sec"><span class="tape m">אבני דרך קרובות</span><a href="#moves">לכל המהלכים</a></div>
@@ -400,7 +400,7 @@ function glance(){
  const angs=[-90,-30,30,90,150,210];
  const arc=(a1,a2)=>{const[x1,y1]=P(a1),[x2,y2]=P(a2);return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A35 35 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`};
  const ray=a=>{const c=Math.cos(a*Math.PI/180),s2=Math.sin(a*Math.PI/180);return `<line x1="${(50+17*c).toFixed(2)}" y1="${(50+17*s2).toFixed(2)}" x2="${(50+21.5*c).toFixed(2)}" y2="${(50+21.5*s2).toFixed(2)}"/>`};
- return `<div class="glw"><img class="gll" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז" style="border-radius:50%;width:min(100%,120px)"><div class="gl" aria-label="המחוז במבט על">
+ return `<div class="glw"><img class="gll" src="assets/logo-zraim.png" alt="זרעים של אהבה, פירות של חינוך – גיל הרך מחוז מרכז" style="border-radius:50%;width:min(100%,120px)"><div class="gl" aria-label="מבנה ארגוני">
   <svg class="arr" viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a98f86"/></marker></defs>
    <g fill="none" stroke="#a98f86" stroke-width=".55" stroke-linecap="round" marker-start="url(#ah)" marker-end="url(#ah)">${angs.map(a=>arc(a+22,a+38)).join('')}${angs.map(ray).join('')}</g></svg>
   ${B(-90,'#d9f2e6','#8fcfb1','compass',`<b style="font-size:clamp(13px,3.6cqw,19px)">${esc(nirit?.name||'')}</b><span>${esc(nirit?.role_title||'מפקחת מתאמת')}</span>`,nirit?'#p-'+nirit.id:'')}
@@ -591,7 +591,7 @@ function regions(){
  const n=R.sups.length;
  const per=R.sups.map(s=>({s,g:R.auth.filter(a=>a.supervisor_id===s.id).reduce((t,a)=>t+(a.gardens||0),0),a:R.auth.filter(a=>a.supervisor_id===s.id).length})).sort((a,b)=>b.g-a.g);
  const max=Math.max(1,...per.map(x=>x.g));
- return head+`<section class="card" style="margin-bottom:16px"><div class="sec"><span class="tape l">המחוז במבט על</span></div>${glance()}</section>
+ return head+`<section class="card" style="margin-bottom:16px"><div class="sec"><span class="tape l">מבנה ארגוני</span></div>${glance()}</section>
  <div class="grid g4">
   <div class="kpi"><b>${R.spaces.length}</b><span>מרחבי STEM</span></div>
   <div class="kpi"><b>${new Set(R.auth.map(a=>a.name)).size}</b><span>רשויות</span></div></div>
