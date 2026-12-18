@@ -273,7 +273,7 @@ const MOT={compass:'spin',sprout:'grow',chart:'grow',cal:'wig',map2:'wig'};
 const svg=k=>`<svg class="ic ${MOT[k]||''}" viewBox="0 0 24 24" aria-hidden="true">${I[k].replace(/<(path|circle|rect)/g,'<$1 pathLength="1"')}</svg>`;
 const tagH=ax=>`<span class="tag" style="background:${AX[ax].b}">${svg(AX[ax].i)}${AX[ax].n}</span>`;
 
-const S={members:[],moves:[],tasks:[],meetings:[],mats:[],settings:{},reg:null};
+const S={members:[],moves:[],tasks:[],meetings:[],mats:[],projects:[],settings:{},reg:null};
 const ui={kind:null,me:null,email:'',plan:null,ax:'all',ym:TODAY.slice(0,7),open:null};
 const mgr=()=>ui.kind==='admin'||ui.kind==='coord';
 const pid=id=>S.members.find(p=>p.id===id);
@@ -312,9 +312,9 @@ async function boot(){
  loadReg();
 }
 async function loadAll(){
- const[m,mv,t,mt,ma,st]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*')]);
- for(const r of[m,mv,t,mt,ma,st])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
- S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
+ const[m,mv,t,mt,ma,st,pj]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*'),sb.from('mh_projects').select('*').order('sort')]);
+ for(const r of[m,mv,t,mt,ma,st,pj])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
+ S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.projects=pj.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
  const p=meP();if(ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
  $('whoami').textContent=ui.adminName||(p?p.name:ui.email);
 }
@@ -382,8 +382,8 @@ function home(){
 const pl=(n,one,many)=>n===1?one:`${n} ${many}`;
 const GRP={int:{n:'מתכללות',b:'var(--mint)',i:'users'},ins:{n:'מדריכות מחוזיות',b:'var(--lil)',i:'sprout'}};
 const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
-const matList=(arr,mid,grp)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
- ${canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" style="flex-wrap:wrap"><input id="f_mt" placeholder="שם החומר" aria-label="שם החומר" required><input id="f_mu" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
+const matList=(arr,mid,grp,proj)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
+ ${canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" data-proj="${proj||''}" style="flex-wrap:wrap"><input name="t" placeholder="שם החומר" aria-label="שם החומר" required><input name="u" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
 function glance(){
  const R=S.reg&&!S.reg.no?S.reg:null,nirit=S.members.find(p=>p.kind==='coord');
  const n=v=>v==null?'—':Number(v).toLocaleString('he-IL');
@@ -426,16 +426,21 @@ function groupPage(g){
 }
 function personPage(id){
  const p=pid(id),own=S.moves.filter(x=>x.owner_id===id),part=S.moves.filter(x=>(x.partners||[]).includes(id));
- const tk=S.tasks.filter(t=>t.person_id===id),mats=S.mats.filter(m=>m.member_id===id);
+ const projs=S.projects.filter(x=>x.member_id===id);
+ const tk=S.tasks.filter(t=>t.person_id===id&&!t.project_id),mats=S.mats.filter(m=>m.member_id===id&&!m.project_id);
+ const tkRow=t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><span>${esc(t.title)}</span>${stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`;
+ const projH=projs.length?`<div class="grid g2" style="margin-bottom:16px">${projs.map((x,i)=>{const pm=S.mats.filter(m=>m.project_id===x.id),pt=S.tasks.filter(t=>t.project_id===x.id);return `<section class="card" style="border-top:6px solid ${['#8fcfb1','#e8a493','#97bde0','#bba3dd'][i%4]}"><div class="sec"><h2 style="font-size:22px">${esc(x.title)}</h2><span class="muted small">פרויקט</span></div>${x.description?`<p class="muted small" style="margin:-4px 0 8px">${esc(x.description)}</p>`:''}
+  <h3 style="font-size:15px;color:var(--mute);margin:10px 0 2px">חומרים וכלים</h3>${matList(pm,id,null,x.id)}
+  <h3 style="font-size:15px;color:var(--mute);margin:14px 0 2px">משימות</h3>${seePlan(id)?`<div class="list">${pt.map(tkRow).join('')||'<p class="muted small" style="margin:4px 0">אין עדיין משימות בפרויקט.</p>'}</div>`:'<p class="muted small">גלוי לה, למתכללות ולמפקחת המתאמת.</p>'}</section>`}).join('')}</div>`:'';
  const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
  return `<div class="hd"><div><a href="${back[0]}" class="small">→ ${back[1]}</a><div class="ph" style="margin-top:10px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div></div>
- <div class="grid g2">
-  <section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>
+ ${projH}<div class="grid g2">
+  <section class="card"><div class="sec"><span class="tape">${projs.length?'חומרים כלליים':'החומרים שלה'}</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>
   <section class="card"><div class="sec"><span class="tape m">מהלכים שהיא משתתפת בהם</span><span class="muted small">${own.length+part.length}</span></div>
    <div class="list">${own.map(x=>mvRow(x,'מובילה')).join('')}${part.map(x=>mvRow(x,'שותפה')).join('')||(own.length?'':'<p class="muted small">עוד לא שויכה למהלכים. אפשר לשייך מתוך כל מהלך.</p>')}</div></section>
-  <section class="card"><div class="sec"><span class="tape l">תוכנית העבודה שלה</span>${seePlan(id)?`<button class="lnk" data-goplan="${id}">לתוכנית המלאה</button>`:''}</div>
-   ${seePlan(id)?`<div class="list">${tk.slice(0,6).map(t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><span>${esc(t.title)}</span>${stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`).join('')||'<p class="muted small">אין עדיין משימות בתוכנית.</p>'}</div>`:'<p class="muted small">תוכנית העבודה גלויה לה, למתכללות ולמפקחת המתאמת.</p>'}</section>
+  <section class="card"><div class="sec"><span class="tape l">${projs.length?'משימות נוספות בתוכנית':'תוכנית העבודה שלה'}</span>${seePlan(id)?`<button class="lnk" data-goplan="${id}">לתוכנית המלאה</button>`:''}</div>
+   ${seePlan(id)?`<div class="list">${tk.slice(0,6).map(tkRow).join('')||'<p class="muted small">אין משימות נוספות.</p>'}</div>`:'<p class="muted small">תוכנית העבודה גלויה לה, למתכללות ולמפקחת המתאמת.</p>'}</section>
  </div>`;
 }
 function moves(){
@@ -488,6 +493,7 @@ function taskSheet(id){
   <label>שם המשימה<input id="t_title" value="${esc(t.title)}" required></label>
   <label>מהלך מקושר<select id="t_move"><option value="">ללא</option>${S.moves.map(m=>`<option value="${m.id}" ${t.move_id===m.id?'selected':''}>${esc((m.code?m.code+' · ':'')+m.title)}</option>`).join('')}</select></label>
   ${mgr()?`<label>אחראית<select id="t_person"><option value="">משימת צוות (ללא אחראית אחת)</option>${S.members.map(p=>`<option value="${p.id}" ${t.person_id===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:''}
+  ${(()=>{const pp=S.projects.filter(x=>x.member_id===(t.person_id||ui.plan));return pp.length?`<label>פרויקט<select id="t_proj"><option value="">ללא</option>${pp.map(x=>`<option value="${x.id}" ${t.project_id===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>`:''})()}
   <label>שותפות לביצוע (טקסט חופשי)<input id="t_owners" value="${esc(t.owners_text||'')}"></label>
   <label>תאריך יעד<input id="t_due" type="date" value="${esc(t.due||'')}"></label>
   <label>מדד תפוקה<input id="t_metric" value="${esc(t.metric||'')}"></label>
@@ -649,11 +655,12 @@ document.addEventListener('submit',async e=>{
  if(f.dataset.f==='log'&&v('f_log'))return upd('mh_moves',x,{log:[...(x.log||[]),{d:TODAY,w:ui.me||'ז\'אנה',t:v('f_log')}]});
  if(f.dataset.f==='ag'&&v('f_ag'))return upd('mh_meetings',ev,{agenda:[...(ev.agenda||[]),v('f_ag')]});
  if(f.dataset.f==='dc'&&v('f_dc'))return upd('mh_meetings',ev,{decisions:[...(ev.decisions||[]),v('f_dc')]});
- if(f.dataset.f==='mat'){const t=v('f_mt'),u=v('f_mu');if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}const r=await ins('mh_materials',{title:t,url:u,member_id:f.dataset.mid||null,grp:f.dataset.grp||null,sort:99});if(r){S.mats.push(r);render();toast('החומר נוסף')}return}
+ if(f.dataset.f==='mat'){const t=f.elements.t.value.trim(),u=f.elements.u.value.trim();if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}const r=await ins('mh_materials',{title:t,url:u,member_id:f.dataset.mid||null,grp:f.dataset.grp||null,project_id:f.dataset.proj||null,sort:99});if(r){S.mats.push(r);render();toast('החומר נוסף')}return}
  if(f.id==='evForm'){const r=await ins('mh_meetings',{title:v('e_title'),day:v('e_day'),time:v('e_time')||null,is_mgmt:$('e_mg').checked});if(r){S.meetings.push(r);S.meetings.sort((a,b)=>a.day.localeCompare(b.day));ui.ym=r.day.slice(0,7);closeS();location.hash==='#calendar'?render():location.hash='calendar';toast('נוסף ליומן')}return}
  if(f.id==='taskForm'){
   const id=f.dataset.id,row={title:v('t_title'),move_id:v('t_move')||null,owners_text:v('t_owners')||null,due:v('t_due')||null,metric:v('t_metric')||null,status:$('t_status').value,notes:v('t_notes')||null};
   if($('t_person'))row.person_id=$('t_person').value||null;
+  if($('t_proj'))row.project_id=$('t_proj').value||null;
   if(!row.title)return;
   if(id==='new'){if(!('person_id' in row))row.person_id=ui.plan==='_team'?null:ui.plan;const r=await ins('mh_tasks',row);if(r){S.tasks.push(r);closeS();render();toast('המשימה נוספה')}}
   else{const t=S.tasks.find(q=>q.id===id);await upd('mh_tasks',t,row);closeS();render();toast('נשמר')}
