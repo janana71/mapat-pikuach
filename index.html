@@ -73,6 +73,14 @@ main{padding:18px 14px 110px}
 .pc textarea{width:100%;min-height:120px;field-sizing:content;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);resize:vertical}
 .pc.min textarea{color:var(--ink);font-weight:500}
 .pnd{border:2px solid #8fb6de;border-radius:14px;background:var(--card);padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.mtss{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:22px;align-items:center}
+.mtss svg{width:100%;max-width:340px;justify-self:center}
+.mt-row{display:grid;grid-template-columns:96px minmax(0,1fr);border:2px solid;border-radius:14px;overflow:hidden;margin-bottom:12px;background:var(--card)}
+.mt-row .pct{display:grid;place-items:center;font-size:30px;font-weight:600;color:#1f2a44}
+.mt-row .tx{padding:10px 14px;font-size:15px;line-height:1.5}.mt-row .tx b{font-size:17px;display:block}
+.mt-row input,.mt-row textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);margin-bottom:4px;field-sizing:content}
+.mtsshead{display:flex;gap:4px;flex-wrap:wrap;background:#dceaf7;border-radius:12px;padding:6px 10px;font-size:12px;color:#1f2a44}.mtsshead span{padding:0 8px;border-inline-start:1px solid #8fb6de;text-align:center}.mtsshead b{display:block;font-size:16px}
+@media(max-width:760px){.mtss{grid-template-columns:1fr}.mt-row{grid-template-columns:72px minmax(0,1fr)}.mt-row .pct{font-size:22px}}
 .edbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media(max-width:760px){.ptbl{display:block;min-width:0}.ptbl .th{display:none}.prow{border:2px dashed var(--line);border-radius:16px;padding:10px;margin-bottom:14px;display:grid;gap:8px}.pc::before{content:attr(data-l);display:block;font-size:12px;color:#4a86c5;font-weight:600;margin-bottom:4px}.pc.min::before{color:#e8f0fa}}
 @media(min-width:761px){.prow{display:contents}}
@@ -554,6 +562,17 @@ function linkSheet(kind,id){
 }
 const PRINC=['מנהיגות','מענה למגוון ופרסונליזציה','אוריינות','כשירות ומיומנות','חוסן ולכידות'];
 const lines=t=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>`<p>${esc(x)}</p>`).join('');
+const MTC=[['#f6b6b4','#e8746f','#f9dcda'],['#fde48a','#e8c23a','#fdf1c4'],['#b9e3b0','#6fbf73','#dff3da']];
+function mtssView(pl,E){
+ const T=(pl.mtss&&pl.mtss.length?pl.mtss:[{pct:'5%'},{pct:'25%'},{pct:'100%'}]);
+ return `<div class="sp-h" style="margin-top:26px;justify-content:space-between"><h2 style="font-size:28px;color:#1f2a44">מודל MTSS</h2><div class="mtsshead"><span><b>S</b>System<br>שיטתית</span><span><b>S</b>Support<br>תמיכה</span><span><b>T</b>Tiered<br>שכבתי</span><span><b>M</b>Multi<br>רב</span></div></div>
+ <div class="mtss">
+  <svg viewBox="0 0 300 250" role="img" aria-label="פירמידת MTSS: ${T.map(t=>esc(t.pct)).join(', ')}">
+   <polygon points="150,8 194,84 106,84" fill="#ef6b63"/><polygon points="102,91 198,91 238,160 62,160" fill="#f7d34a"/><polygon points="58,167 242,167 290,246 10,246" fill="#7cc47a"/>
+   <g font-family="inherit" font-weight="700" fill="#1f2a44" text-anchor="middle"><text x="150" y="70" font-size="20">${esc(T[0].pct)}</text><text x="150" y="132" font-size="20">${esc(T[1].pct)}</text><text x="150" y="214" font-size="22">${esc(T[2].pct)}</text></g></svg>
+  <div>${T.map((t,i)=>`<div class="mt-row" style="border-color:${MTC[i][1]}"><div class="pct" style="background:${MTC[i][2]}">${E?`<input data-mt="${pl.id}|${i}|pct" value="${esc(t.pct||'')}" aria-label="אחוז" style="width:70px;text-align:center;font-size:18px;font-weight:600">`:esc(t.pct||'')}</div><div class="tx">${E?`<input data-mt="${pl.id}|${i}|title" value="${esc(t.title||'')}" placeholder="למי? למשל: מרכזים עם צורך ממוקד" aria-label="אוכלוסייה"><textarea data-mt="${pl.id}|${i}|desc" placeholder="איזה ליווי?" aria-label="סוג הליווי">${esc(t.desc||'')}</textarea><input data-mt="${pl.id}|${i}|units" value="${esc(t.units||'')}" placeholder="שיוך: שמות המרכזים או הגנים, מופרדים בפסיק" aria-label="שיוך">`:`<b>${esc(t.title||'')}</b>${esc(t.desc||'')}${t.units?`<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:6px">${t.units.split(',').map(u=>u.trim()).filter(Boolean).map(u=>`<span class="st" style="background:${MTC[i][2]}">${esc(u)}</span>`).join('')}</div>`:''}${!t.title&&!t.desc?'<span class="muted small">עוד לא הוגדר</span>':''}`}</div></div>`).join('')}</div>
+ </div>`;
+}
 function planView(pl,ed){
  const rows=S.prows.filter(r=>r.plan_id===pl.id).sort((a,b)=>a.sort-b.sort),E=ed&&ui.pedit;
  const TH=[['מהלכי','משרד החינוך','על מה נשפיע?'],['עקרונות','מחוזיים',''],['יעדים/אתגרים','','מה נרצה לקדם?'],['דרכי פעולה במרחב','','איך נשפיע?'],['מדדי תוצאה','','לאן נרצה להגיע?']];
@@ -576,6 +595,7 @@ function planView(pl,ed){
   </div></div>
   ${E?`<button class="btn" data-addprow="${pl.id}" style="margin-top:12px">+ שורה חדשה</button>`:''}
   ${rows.length||E?'':'<p class="muted">התכנית עוד ריקה. לחצי "עריכה" כדי להוסיף שורות.</p>'}
+  ${mtssView(pl,E)}
   <div class="pnd" style="margin-top:18px">${(pl.needs||[]).map((x,i)=>`<div class="row" style="align-items:flex-start"><span style="flex:1">${esc(x)}</span>${E?`<button class="rm" data-rmneed="${pl.id}|${i}" aria-label="הסרה">✕</button>`:''}</div>`).join('')||'<span class="muted small">עוד לא הוגדרו צרכי למידה.</span>'}
    ${E?`<form class="add" data-f="need" data-plan="${pl.id}" style="margin:0;grid-column:1/-1"><input name="v" placeholder="צורך למידה נוסף" aria-label="צורך למידה נוסף"><button class="btn">הוספה</button></form>`:''}</div>
   <h2 style="text-align:center;color:#4a86c5;font-size:22px;margin-top:10px">צרכי הלמידה</h2>
@@ -696,6 +716,7 @@ document.addEventListener('change',e=>{
  else if(t.id==='mv_title'&&t.value.trim())upd('mh_moves',x,{title:t.value.trim()});
  else if(t.id==='mv_why')upd('mh_moves',x,{why:t.value.trim()});
  else if(t.dataset.prow){const[id,f]=t.dataset.prow.split('|'),row=S.prows.find(q=>q.id===id);f==='move_id'?upd('mh_plan_rows',row,{[f]:t.value||null}):quiet('mh_plan_rows',row,{[f]:t.value.trim()||null})}
+ else if(t.dataset.mt){const[id,i,f]=t.dataset.mt.split('|'),pl=S.plans.find(q=>q.id===id),a=JSON.parse(JSON.stringify(pl.mtss&&pl.mtss.length?pl.mtss:[{pct:'5%'},{pct:'25%'},{pct:'100%'}]));a[i]={...a[i],[f]:t.value.trim()};quiet('mh_plans',pl,{mtss:a})}
  else if(t.dataset.pfield){const[id,f]=t.dataset.pfield.split('|'),pl=S.plans.find(q=>q.id===id);(f==='project_id'?upd:quiet)('mh_plans',pl,{[f]:t.value.trim()||(f==='title'?'תכנית אסטרטגית':null)})}
  else if(t.dataset.lk){const[k,id,mid]=t.dataset.lk.split('|');
   if(k==='plink'){const p=S.projects.find(x=>x.id===id),a=new Set(p.move_ids||[]);t.checked?a.add(mid):a.delete(mid);const nv=[...a];p.move_ids=nv;sb.from('mh_projects').update({move_ids:nv}).eq('id',id).then(({error})=>{if(error){toast('לא נשמר: '+error.message);loadAll().then(render)}else render()})}
