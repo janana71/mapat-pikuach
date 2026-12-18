@@ -421,7 +421,7 @@ function groupsBlock(){
 function groupPage(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
  return `<div class="hd"><div><a href="#main" class="small">→ לדף הבית</a><h1 style="margin-top:8px">${G.n}</h1><p>לחיצה על שם פותחת את החומרים, המהלכים והמשימות שלה</p></div></div>
- <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a>`}).join('')}</div>
+ <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;height:100%">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
  ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span><span class="muted small">${shared.length}</span></div>${matList(shared,null,'int')}</section>`:''}`;
 }
 function personPage(id){
@@ -503,6 +503,22 @@ function taskSheet(id){
  </form>`;
 }
 
+function memSheet(id){
+ if(ui.kind!=='admin')return '';
+ const isNew=id.startsWith('new:'),p=isNew?{id:'',name:'',person_name:'',kind:id.slice(4),role_title:id.slice(4)==='int'?'מתכללת':'מדריכה מחוזית',domain:'',email:''}:pid(id);
+ if(!p)return '';
+ return `<button class="x" data-close aria-label="סגירה">✕</button><span class="tape">${isNew?'כרטיס חדש':'עריכת כרטיס'}</span>
+ <form class="ed blk" id="memForm" data-id="${esc(p.id)}">
+  <label>כותרת הכרטיס (התפקיד)<input id="mm_name" value="${esc(p.name)}" placeholder="למשל: מדריכת בריאות" required></label>
+  <label>שם המדריכה<input id="mm_person" value="${esc(p.person_name||'')}" placeholder="שם פרטי ומשפחה"></label>
+  <label>תחום<input id="mm_domain" value="${esc(p.domain||'')}"></label>
+  <label>תיאור התפקיד<input id="mm_role" value="${esc(p.role_title||'')}"></label>
+  <label>קבוצה והרשאה<select id="mm_kind">${Object.entries(KIND).map(([k,n])=>`<option value="${k}" ${p.kind===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>מייל Google (לכניסה למערכת)<input id="mm_email" type="email" dir="ltr" value="${esc(p.email||'')}" placeholder="—"></label>
+  <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn">שמירה</button>${isNew?'':'<button type="button" class="lnk" data-delmem style="color:var(--risk)">מחיקת הכרטיס</button>'}</div>
+ </form>
+ ${isNew?'':'<p class="small muted">מחיקה מסירה גם את החומרים והפרויקטים של הכרטיס. משימות ומהלכים יישארו, בלי אחראית.</p>'}`;
+}
 function plans(){
  const vis=S.members.filter(p=>seePlan(p.id));
  const team=ui.kind!=='ins';
@@ -594,7 +610,7 @@ const V={main:home,moves,plans,calendar,regions,library,team};
 function render(){
  if($('gApp').classList.contains('hidden'))return;
  nav();const rt=route();$('view').innerHTML=rt.startsWith('grp-')?groupPage(rt.slice(4)):rt.startsWith('p-')?personPage(rt.slice(2)):V[rt]();
- if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():taskSheet(id)}
+ if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():k==='mem'?memSheet(id):taskSheet(id)}
 }
 function moreSheet(){
  return `<button class="x" data-close aria-label="סגירה">✕</button><div class="more" style="margin-top:50px">
@@ -617,11 +633,14 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
+ if(d.editmem)return openS('mem',d.editmem);
+ if(d.newmem)return openS('mem','new:'+d.newmem);
+ if(d.delmem!=null){const id=ui.open[1],p=pid(id);if(!confirm(`למחוק את הכרטיס "${p.name}"? החומרים והפרויקטים שלו יימחקו.`))return;if(await del('mh_members',id)){S.members=S.members.filter(m=>m.id!==id);S.mats=S.mats.filter(m=>m.member_id!==id);S.projects=S.projects.filter(x=>x.member_id!==id);S.tasks.forEach(t=>{if(t.person_id===id)t.person_id=null});S.moves.forEach(m=>{if(m.owner_id===id)m.owner_id=null;m.partners=(m.partners||[]).filter(x=>x!==id)});closeS();render();toast('הכרטיס נמחק')}return}
  if(d.goplan){ui.plan=d.goplan;location.hash='plans';return}
  if(d.rmmat){if(!confirm('להסיר את הקישור?'))return;if(await del('mh_materials',d.rmmat)){S.mats=S.mats.filter(m=>m.id!==d.rmmat);render();toast('הקישור הוסר')}return}
  if(d.cyc){const t=S.tasks.find(q=>q.id===d.cyc),o=['plan','go','risk','done'];return upd('mh_tasks',t,{status:o[(o.indexOf(t.status)+1)%4]})}
@@ -656,6 +675,12 @@ document.addEventListener('submit',async e=>{
  if(f.dataset.f==='ag'&&v('f_ag'))return upd('mh_meetings',ev,{agenda:[...(ev.agenda||[]),v('f_ag')]});
  if(f.dataset.f==='dc'&&v('f_dc'))return upd('mh_meetings',ev,{decisions:[...(ev.decisions||[]),v('f_dc')]});
  if(f.dataset.f==='mat'){const t=f.elements.t.value.trim(),u=f.elements.u.value.trim();if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}const r=await ins('mh_materials',{title:t,url:u,member_id:f.dataset.mid||null,grp:f.dataset.grp||null,project_id:f.dataset.proj||null,sort:99});if(r){S.mats.push(r);render();toast('החומר נוסף')}return}
+ if(f.id==='memForm'){
+  const id=f.dataset.id,row={name:v('mm_name'),person_name:v('mm_person')||null,domain:v('mm_domain')||null,role_title:v('mm_role')||KIND[$('mm_kind').value],kind:$('mm_kind').value,email:(v('mm_email')||'').toLowerCase()||null};
+  if(!row.name)return;
+  if(!id){row.id='m'+Date.now().toString(36);row.sort=Math.max(0,...S.members.map(m=>m.sort||0))+1;const r=await ins('mh_members',row);if(r){S.members.push({...r,c:COLS[S.members.length%COLS.length]});closeS();render();toast('הכרטיס נוסף')}}
+  else{const p=pid(id);const{error}=await sb.from('mh_members').update(row).eq('id',id);if(error)toast('לא נשמר: '+(error.message.includes('unique')?'המייל כבר משויך לכרטיס אחר':error.message));else{Object.assign(p,row);closeS();render();toast('נשמר')}}
+  return}
  if(f.id==='evForm'){const r=await ins('mh_meetings',{title:v('e_title'),day:v('e_day'),time:v('e_time')||null,is_mgmt:$('e_mg').checked});if(r){S.meetings.push(r);S.meetings.sort((a,b)=>a.day.localeCompare(b.day));ui.ym=r.day.slice(0,7);closeS();location.hash==='#calendar'?render():location.hash='calendar';toast('נוסף ליומן')}return}
  if(f.id==='taskForm'){
   const id=f.dataset.id,row={title:v('t_title'),move_id:v('t_move')||null,owners_text:v('t_owners')||null,due:v('t_due')||null,metric:v('t_metric')||null,status:$('t_status').value,notes:v('t_notes')||null};
