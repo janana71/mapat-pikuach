@@ -373,7 +373,7 @@ async function del(tbl,id){
 }
 
 /* ---------- nav ---------- */
-const ROUTES=[['main','בית','home'],['moves','מהלכים','moves'],['plans','תוכניות','plans'],['calendar','יומן','cal'],['regions','אזורי פיקוח','reg'],['library','מאגר','lib']];
+const ROUTES=[['main','בית','home'],['moves','מהלכים','moves'],['plans','תוכניות','plans'],['calendar','יומן','cal'],['regions','מבנה ארגוני','reg'],['library','מאגר','lib']];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)||h==='team'||/^grp-(int|ins)$/.test(h)||(/^p-[a-z0-9_]+$/.test(h)&&pid(h.slice(2)))?h:'main'};
 function nav(){
  const r=route();
@@ -654,7 +654,7 @@ function evSheet(id){
 
 function regions(){
  const R=S.reg;
- const head=`<div class="hd"><div><h1>אזורי פיקוח</h1><p>תמונת מצב ${YEAR} מתוך מפת הפיקוח המחוזית</p></div>${ui.pk?'<a class="btn" href="pikuach.html" style="text-decoration:none">למפה המלאה</a>':''}</div>`;
+ const head=`<div class="hd"><div><h1>מבנה ארגוני</h1><p>תמונת מצב ${YEAR} של המחוז, מתוך מפת הפיקוח</p></div>${ui.pk?'<a class="btn" href="pikuach.html" style="text-decoration:none">למפה המלאה</a>':''}</div>`;
  if(!R)return head+'<p class="muted">טוענת נתונים…</p>';
  if(R.no)return head+'<section class="card"><p style="margin:0">אין לך עדיין הרשאה לנתוני מפת הפיקוח. ז\'אנה יכולה להוסיף אותך.</p></section>';
  const gardens=R.auth.reduce((s,a)=>s+(a.gardens||0),0);
@@ -662,7 +662,7 @@ function regions(){
  const n=R.sups.length;
  const per=R.sups.map(s=>({s,g:R.auth.filter(a=>a.supervisor_id===s.id).reduce((t,a)=>t+(a.gardens||0),0),a:R.auth.filter(a=>a.supervisor_id===s.id).length})).sort((a,b)=>b.g-a.g);
  const max=Math.max(1,...per.map(x=>x.g));
- return head+`<section class="card" style="margin-bottom:16px"><div class="sec"><span class="tape l">מבנה ארגוני</span></div>${glance()}</section>
+ return head+`<section class="card" style="margin-bottom:16px">${glance()}</section>
  <div class="grid g4">
   <div class="kpi"><b>${R.spaces.length}</b><span>מרחבי STEM</span></div>
   <div class="kpi"><b>${new Set(R.auth.map(a=>a.name)).size}</b><span>רשויות</span></div></div>
@@ -700,7 +700,7 @@ function render(){
 }
 function moreSheet(){
  return `<button class="x" data-close aria-label="סגירה">✕</button><div class="more" style="margin-top:50px">
- <a href="#regions" data-close>${svg('reg')}אזורי פיקוח</a><a href="#library" data-close>${svg('lib')}מאגר מסמכים</a>${ui.kind==='admin'?`<a href="#team" data-close>${svg('users')}צוות והרשאות</a>`:''}${ui.pk?`<a href="pikuach.html">${svg('map2')}מפת הפיקוח המלאה</a>`:''}<button data-logout>${svg('out')}יציאה (${esc($('whoami').textContent)})</button></div>`;
+ <a href="#regions" data-close>${svg('reg')}מבנה ארגוני</a><a href="#library" data-close>${svg('lib')}מאגר מסמכים</a>${ui.kind==='admin'?`<a href="#team" data-close>${svg('users')}צוות והרשאות</a>`:''}${ui.pk?`<a href="pikuach.html">${svg('map2')}מפת הפיקוח המלאה</a>`:''}<button data-logout>${svg('out')}יציאה (${esc($('whoami').textContent)})</button></div>`;
 }
 function openS(k,id){ui.open=[k,id];$('sheet').classList.add('open');render();$('panel').scrollTop=0;$('panel').querySelector('.x')?.focus()}
 function closeS(){ui.open=null;$('sheet').classList.remove('open')}
