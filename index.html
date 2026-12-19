@@ -413,7 +413,7 @@ function home(){
 const pl=(n,one,many)=>n===1?one:`${n} ${many}`;
 const GRP={int:{n:'מתכללות',b:'var(--mint)',i:'users'},ins:{n:'מדריכות מחוזיות',b:'var(--lil)',i:'sprout'}};
 const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
-const matList=(arr,mid,grp,proj)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
+const matList=(arr,mid,grp,proj)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
  ${canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" data-proj="${proj||''}" style="flex-wrap:wrap"><input name="t" placeholder="שם החומר" aria-label="שם החומר" required><input name="u" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
 function glance(){
  const R=S.reg&&!S.reg.no?S.reg:null,nirit=S.members.find(p=>p.kind==='coord');
@@ -602,6 +602,17 @@ function planView(pl,ed){
   ${E?`<p style="text-align:center"><button class="lnk" data-delplan="${pl.id}" style="color:var(--risk)">מחיקת התכנית</button></p>`:''}
  </section>`;
 }
+function matSheet(id){
+ const m=S.mats.find(x=>x.id===id);if(!m)return '';
+ const pp=m.member_id?S.projects.filter(x=>x.member_id===m.member_id):[];
+ return `<button class="x" data-close aria-label="סגירה">✕</button><span class="tape">עריכת קישור</span>
+ <form class="ed blk" id="matForm" data-id="${m.id}">
+  <label>שם החומר<input id="me_t" value="${esc(m.title)}" required></label>
+  <label>קישור<input id="me_u" type="url" dir="ltr" value="${esc(m.url)}" required></label>
+  ${pp.length?`<label>כרטיסייה<select id="me_p"><option value="">חומרים כלליים</option>${pp.map(x=>`<option value="${x.id}" ${m.project_id===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>`:''}
+  <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn">שמירה</button><a href="${esc(m.url)}" target="_blank" rel="noopener" class="small">פתיחת הקישור</a></div>
+ </form>`;
+}
 function plans(){
  const vis=S.members.filter(p=>seePlan(p.id));
  const team=ui.kind!=='ins';
@@ -696,7 +707,7 @@ const V={main:home,moves,plans,calendar,regions,library,team};
 function render(){
  if($('gApp').classList.contains('hidden'))return;
  nav();const rt=route();$('view').innerHTML=rt.startsWith('grp-')?groupPage(rt.slice(4)):rt.startsWith('p-')?personPage(rt.slice(2)):V[rt]();
- if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():k==='mem'?memSheet(id):k==='plink'||k==='mlink'?linkSheet(k,id):taskSheet(id)}
+ if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():k==='mem'?memSheet(id):k==='plink'||k==='mlink'?linkSheet(k,id):k==='mat'?matSheet(id):taskSheet(id)}
 }
 function moreSheet(){
  return `<button class="x" data-close aria-label="סגירה">✕</button><div class="more" style="margin-top:50px">
@@ -725,11 +736,12 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
+ if(d.editmat)return openS('mat',d.editmat);
  if(d.pedit!=null){ui.pedit=!ui.pedit;render();return}
  if(d.psel){ui.psel=ui.psel||{};ui.psel[ui.plan]=d.psel;render();return}
  if(d.newplan!=null){const r=await ins('mh_plans',{member_id:ui.plan,title:'תכנית אסטרטגית',sort:S.plans.length+1});if(r){S.plans.push(r);ui.psel=ui.psel||{};ui.psel[ui.plan]=r.id;ui.pedit=true;render()}return}
@@ -780,6 +792,9 @@ document.addEventListener('submit',async e=>{
  if(f.dataset.f==='dc'&&v('f_dc'))return upd('mh_meetings',ev,{decisions:[...(ev.decisions||[]),v('f_dc')]});
  if(f.dataset.f==='sph'||f.dataset.f==='need'){const val=f.elements.v.value.trim();if(!val)return;const pl=S.plans.find(q=>q.id===f.dataset.plan),k=f.dataset.f==='sph'?'spheres':'needs';return upd('mh_plans',pl,{[k]:[...(pl[k]||[]),val]})}
  if(f.dataset.f==='mat'){const t=f.elements.t.value.trim(),u=f.elements.u.value.trim();if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}const r=await ins('mh_materials',{title:t,url:u,member_id:f.dataset.mid||null,grp:f.dataset.grp||null,project_id:f.dataset.proj||null,sort:99});if(r){S.mats.push(r);render();toast('החומר נוסף')}return}
+ if(f.id==='matForm'){const m=S.mats.find(x=>x.id===f.dataset.id),u=v('me_u'),t=v('me_t');if(!t||!/^https?:\/\//i.test(u)){toast('צריך שם וקישור שמתחיל ב-https://');return}
+  const patch={title:t,url:u};if($('me_p'))patch.project_id=$('me_p').value||null;
+  const{data,error}=await sb.from('mh_materials').update(patch).eq('id',m.id).select();if(error||!data?.length)toast('לא נשמר'+(error?': '+error.message:': אין הרשאה לערוך את הקישור הזה'));else{Object.assign(m,patch);closeS();render();toast('הקישור עודכן')}return}
  if(f.id==='memForm'){
   const id=f.dataset.id,row={name:v('mm_name'),person_name:v('mm_person')||null,domain:v('mm_domain')||null,role_title:v('mm_role')||KIND[$('mm_kind').value],kind:$('mm_kind').value,email:(v('mm_email')||'').toLowerCase()||null};
   if(!row.name)return;
