@@ -34,6 +34,26 @@ a{color:var(--ink)}
 @keyframes wig{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}@keyframes grow{from{transform:scale(.6) translateY(4px)}}@keyframes spin{to{transform:rotate(360deg)}}
 .ic.wig,.ic.grow,.ic.spin{transform-origin:50% 60%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.imp{margin-bottom:16px}
+.imp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.imp-h h2{font-size:clamp(20px,2.6vw,28px);color:#1f7a3f;margin:0;line-height:1.2}
+.imp-links{display:flex;gap:6px;flex-wrap:wrap}.imp-links a{border:2px solid #1f9a4e;color:#1f7a3f;border-radius:999px;padding:4px 14px;font-weight:600;text-decoration:none;font-size:14px}
+.trks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.trk{border:2px solid var(--tc);border-radius:20px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.trk>h4{background:var(--tc);color:#fff;margin:0;padding:11px 16px;font-size:17px;font-weight:600;line-height:1.3}
+.trk .tb{padding:10px 16px 4px;flex:1}.trk .yr{color:var(--tc);font-weight:700;font-size:17px;margin:8px 0 2px}
+.trk ul{margin:0;padding-inline-start:18px}.trk li{margin:3px 0;font-size:15px}
+.trk .inf{background:var(--tb);margin:8px 10px 10px;border-radius:14px;padding:10px 14px}
+.trk .inf h5{margin:0 0 6px;color:var(--tc);font-size:15px}
+.inf .nums{display:flex;flex-wrap:wrap;gap:4px 16px}.inf .nums span{font-size:14px}.inf .nums b{font-size:20px;margin-inline-end:4px}
+.trk textarea,.trk input,.trk select,.imp-ed textarea,.imp-ed input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:14px;background:var(--bg)}
+.trk textarea{min-height:70px}.trk label{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.imtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:14px}
+.imtot>div{border:2px solid var(--line);border-radius:18px;padding:12px 16px;background:#fff}
+.imtot h5{margin:0 0 8px;font-size:15px;text-align:center}
+.tbx{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.tbx div{border:1.5px solid var(--line);border-radius:12px;padding:6px 14px;text-align:center;min-width:90px}.tbx b{display:block;font-size:24px}.tbx span{font-size:13px}
+.fc{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:110px}.fc div{width:70px;border-radius:8px 8px 0 0;color:#fff;font-weight:700;text-align:center;padding-top:6px;font-size:15px}.fc small{display:block;text-align:center;font-size:12px;color:var(--mute)}
+.pdbox{background:#f1e6fa;border-color:#b98ad9!important}
 </style>
 </head>
 <body>
@@ -314,7 +334,7 @@ const MOT={compass:'spin',sprout:'grow',chart:'grow',cal:'wig',map2:'wig'};
 const svg=k=>`<svg class="ic ${MOT[k]||''}" viewBox="0 0 24 24" aria-hidden="true">${I[k].replace(/<(path|circle|rect)/g,'<$1 pathLength="1"')}</svg>`;
 const tagH=ax=>`<span class="tag" style="background:${AX[ax].b}">${svg(AX[ax].i)}${AX[ax].n}</span>`;
 
-const S={members:[],moves:[],tasks:[],meetings:[],mats:[],projects:[],plans:[],prows:[],settings:{},reg:null};
+const S={members:[],moves:[],tasks:[],meetings:[],mats:[],projects:[],plans:[],prows:[],tracks:[],impact:[],settings:{},reg:null};
 const ui={kind:null,me:null,email:'',plan:null,ax:'all',ym:TODAY.slice(0,7),open:null};
 const mgr=()=>ui.kind==='admin'||ui.kind==='coord';
 const pid=id=>S.members.find(p=>p.id===id);
@@ -353,9 +373,9 @@ async function boot(){
  loadReg();
 }
 async function loadAll(){
- const[m,mv,t,mt,ma,st,pj,pl,pr]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*'),sb.from('mh_projects').select('*').order('sort'),sb.from('mh_plans').select('*').order('sort').order('updated_at'),sb.from('mh_plan_rows').select('*').order('sort')]);
- for(const r of[m,mv,t,mt,ma,st,pj,pl,pr])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
- S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.projects=pj.data;S.plans=pl.data;S.prows=pr.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
+ const[m,mv,t,mt,ma,st,pj,pl,pr,tr,im]=await Promise.all([sb.from('mh_members').select('*').order('sort'),sb.from('mh_moves').select('*').eq('year',YEAR).order('sort'),sb.from('mh_tasks').select('*').order('due',{nullsFirst:false}),sb.from('mh_meetings').select('*').order('day'),sb.from('mh_materials').select('*').order('sort').order('created_at'),sb.from('mh_settings').select('*'),sb.from('mh_projects').select('*').order('sort'),sb.from('mh_plans').select('*').order('sort').order('updated_at'),sb.from('mh_plan_rows').select('*').order('sort'),sb.from('mh_tracks').select('*').order('sort'),sb.from('mh_impact').select('*')]);
+ for(const r of[m,mv,t,mt,ma,st,pj,pl,pr,tr,im])if(r.error){toast('שגיאה בטעינה: '+r.error.message);return}
+ S.members=m.data.map((p,i)=>({...p,c:COLS[i%COLS.length]}));S.moves=mv.data;S.tasks=t.data;S.meetings=mt.data;S.mats=ma.data;S.projects=pj.data;S.plans=pl.data;S.prows=pr.data;S.tracks=tr.data;S.impact=im.data;S.settings=Object.fromEntries(st.data.map(x=>[x.key,x.value]));
  const p=meP();if(ui.kind==='admin'){const{data}=await sb.from('pk_allowed_users').select('display_name').eq('email',ui.email.toLowerCase()).maybeSingle();ui.adminName=(data?.display_name||'').trim()}
  $('whoami').textContent=ui.adminName||(p?p.name:ui.email);
 }
@@ -377,6 +397,12 @@ async function ins(tbl,row){
  const{data,error}=await sb.from(tbl).insert(row).select().single();
  if(error){toast('לא נשמר: '+error.message);return null}
  return data;
+}
+async function saveIm(mid,patch){
+ let row=S.impact.find(x=>x.member_id===mid);if(!row){row={member_id:mid,links:[]};S.impact.push(row)}
+ Object.assign(row,patch);render();
+ const{error}=await sb.from('mh_impact').upsert({member_id:mid,...patch,updated_at:new Date().toISOString()});
+ if(error){toast('לא נשמר: '+error.message);await loadAll();render()}
 }
 async function del(tbl,id){
  const{error}=await sb.from(tbl).delete().eq('id',id);
@@ -409,6 +435,7 @@ function home(){
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
  <section class="hero" aria-label="מצפן המחוז ${YEAR}">${axes}</section>
  ${groupsBlock()}
+ ${districtImpact()}
  <div class="sec" style="margin-top:6px"><span class="tape l">מבנה ארגוני</span></div>
  <section class="card" style="margin-bottom:16px">${glance()}</section>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
@@ -466,6 +493,46 @@ function groupPage(g){
  <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;height:100%">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
  ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span><span class="muted small">${shared.length}</span></div>${matList(shared,null,'int')}</section>`:''}`;
 }
+const NEXTY='תשפ"ח',YRS=[YEAR,NEXTY];
+const TCOL={green:['#1f9a4e','#e6f6ec','ירוק'],orange:['#e8891c','#fdf0e1','כתום'],blue:['#24439b','#e8ecf8','כחול'],purple:['#7b2fb8','#f3e8fb','סגול'],pink:['#d8577a','#fbe7ed','ורוד'],teal:['#178a8a','#e2f4f4','טורקיז']};
+const nf=v=>v==null||v===''?'':Number(v).toLocaleString('he-IL');
+const sumT=(arr,f)=>arr.reduce((a,t)=>a+(+t[f]||0),0);
+function impactBlock(id){
+ const tr=S.tracks.filter(t=>t.member_id===id).sort((a,b)=>a.sort-b.sort),im=S.impact.find(x=>x.member_id===id)||{member_id:id,links:[]};
+ const ed=mgr()||id===ui.me,E=ed&&ui.iedit;
+ if(!tr.length&&!ed)return '';
+ const K=sumT(tr,'kids'),G=sumT(tr,'gardens'),T=sumT(tr,'teachers');
+ const links=(im.links||[]).filter(l=>l.u);
+ const card=t=>{const c=TCOL[t.color]||TCOL.green,a=t.actions||{};
+  const mvs=(t.move_ids||[]).map(mid=>S.moves.find(m=>m.id===mid)).filter(Boolean);
+  if(E)return `<div class="trk" style="--tc:${c[0]};--tb:${c[1]}"><h4><input data-tr="${t.id}|title" value="${esc(t.title)}" aria-label="שם המסלול" style="color:#3b2a24"></h4><div class="tb">
+   <label>צבע<select data-tr="${t.id}|color">${Object.entries(TCOL).map(([k,v])=>`<option value="${k}" ${t.color===k?'selected':''}>${v[2]}</option>`).join('')}</select></label>
+   ${YRS.map(y=>`<label>פעולות ${y} (שורה לכל פעולה)<textarea data-tra="${t.id}|${y}">${esc((a[y]||[]).join('\n'))}</textarea></label>`).join('')}
+   <label>מרחבי השפעה – מספרים</label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><input type="number" min="0" data-tr="${t.id}|kids" value="${t.kids??''}" placeholder="ילדים" aria-label="ילדים"><input type="number" min="0" data-tr="${t.id}|gardens" value="${t.gardens??''}" placeholder="גנים" aria-label="גנים"><input type="number" min="0" data-tr="${t.id}|teachers" value="${t.teachers??''}" placeholder="גננות" aria-label="גננות"></div>
+   <label>עוד על ההשפעה (שורה לכל פריט)<textarea data-tr="${t.id}|extra" style="min-height:50px">${esc(t.extra||'')}</textarea></label>
+   <div class="row" style="justify-content:space-between;margin:10px 0"><button class="lnk" data-tlink="${t.id}">שיוך למהלכים (${mvs.length})</button><button class="lnk" data-deltr="${t.id}" style="color:var(--risk)">מחיקת המסלול</button></div></div></div>`;
+  return `<div class="trk" style="--tc:${c[0]};--tb:${c[1]}"><h4>${esc(t.title)}</h4><div class="tb">${YRS.filter(y=>(a[y]||[]).length).map(y=>`<div class="yr">${y}</div><ul>${a[y].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')||'<p class="muted small">עוד לא נוספו פעולות.</p>'}
+   ${mvs.length?`<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:8px">${mvs.map(m=>`<button class="tag" data-mv="${m.id}" style="background:${AX[m.axis].b};border:0;font-size:12px">${esc(m.code||m.title)}</button>`).join('')}</div>`:''}</div>
+   <div class="inf"><h5>מרחבי השפעה</h5><div class="nums">${t.kids?`<span><b>${nf(t.kids)}</b>ילדים</span>`:''}${t.gardens?`<span><b>${nf(t.gardens)}</b>גנים</span>`:''}${t.teachers?`<span><b>${nf(t.teachers)}</b>גננות</span>`:''}</div>${t.extra?`<div class="small" style="margin-top:4px">${String(t.extra).split('\n').filter(x=>x.trim()).map(x=>`<div>• ${esc(x)}</div>`).join('')}</div>`:''}</div></div>`};
+ const cp=+im.cur_pct||0,np=+im.next_pct||0,mx=Math.max(cp,np,1);
+ const fc=cp||np?`<div class="fc"><div style="height:${Math.round(cp/mx*90)+10}px;background:#7d8590">${cp}%</div>${np&&cp?`<span style="align-self:center;color:#1f9a4e;font-weight:700;text-align:center"><bdi dir="ltr">${np>=cp?'+':''}${(np-cp).toFixed(2)}%</bdi><small style="display:block;font-weight:400">עלייה יחסית של ${(Math.abs(np-cp)/cp*100).toFixed(1)}%</small></span>`:''}<div style="height:${Math.round(np/mx*90)+10}px;background:#2f6fd6">${np}%</div></div><div class="row" style="justify-content:center;gap:60px"><small>${YEAR}</small><small>${NEXTY}</small></div>`:'<p class="muted small" style="text-align:center">עוד לא הוזנה תחזית.</p>';
+ return `<section class="card imp" aria-label="מהלכים והשפעה"><div class="imp-h"><div style="flex:1;min-width:220px"><span class="tape m">מהלכים והשפעה</span>${E?`<input data-im="${id}|title" value="${esc(im.title||'')}" placeholder="כותרת, למשל: מהלכים אסטרטגיים לקידום…" aria-label="כותרת" style="display:block;width:100%;margin-top:10px;font-size:20px;font-weight:600;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg)">`:im.title?`<h2 style="margin-top:10px">${esc(im.title)}</h2>`:''}</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap">${links.length&&!E?`<div class="imp-links">${links.map(l=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t||'קישור')}</a>`).join('')}</div>`:''}${ed?`<button class="btn ${ui.iedit?'':'ghost'}" data-iedit style="${ui.iedit?'':'background:var(--pri2);color:#3b2a24'}">${ui.iedit?'סיום עריכה':'עריכה'}</button>`:''}</div></div>
+  ${tr.length||E?`<div class="trks">${tr.map(card).join('')}${E?`<button class="card hov" data-addtr="${id}" style="border:2px dashed var(--line);background:none;min-height:160px;font-size:17px;color:var(--mute)">+ מסלול חדש</button>`:''}</div>`:'<p class="muted">עוד לא הוגדרו מסלולים. לחצי על "עריכה" כדי להוסיף מסלול ראשון.</p>'}
+  <div class="imtot"><div><h5>מוטת ההשפעה ${YEAR}</h5><div class="tbx"><div><b>${nf(K)||0}</b><span>ילדים</span></div><div><b>${nf(G)||0}</b><span>גנים</span></div>${T?`<div><b>${nf(T)}</b><span>גננות</span></div>`:''}</div><p class="small muted" style="text-align:center;margin:6px 0 0">מחושב אוטומטית מסכום המסלולים</p></div>
+   <div><h5>צפי מוטת ההשפעה ל${NEXTY}</h5>${E?`<div class="imp-ed" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label class="small">${YEAR} (%)<input type="number" step="0.01" data-im="${id}|cur_pct" value="${im.cur_pct??''}"></label><label class="small">${NEXTY} (%)<input type="number" step="0.01" data-im="${id}|next_pct" value="${im.next_pct??''}"></label></div>`:fc}</div>
+   <div class="pdbox"><h5 style="color:#7b2fb8">פיתוח מקצועי</h5>${E?`<div class="imp-ed"><textarea data-im="${id}|pd" placeholder="פתרונות למידה, השתלמויות…" style="min-height:70px">${esc(im.pd||'')}</textarea></div>`:`<div style="text-align:center">${lines(im.pd)||'<span class="muted small">עוד לא נכתב</span>'}</div>`}</div></div>
+  ${E?`<div class="imp-ed" style="margin-top:12px"><label class="small muted">קישורים (דשבורד, עלון, סרטון…) – שורה לכל קישור בצורה: שם | https://…<textarea data-im="${id}|links" dir="auto" style="min-height:70px">${esc((im.links||[]).map(l=>(l.t||'')+' | '+(l.u||'')).join('\n'))}</textarea></label></div>`:''}
+ </section>`;
+}
+function districtImpact(){
+ if(!S.tracks.length)return '';
+ const by=S.members.map(p=>({p,t:S.tracks.filter(t=>t.member_id===p.id)})).filter(x=>x.t.length);
+ const K=sumT(S.tracks,'kids'),G=sumT(S.tracks,'gardens'),mxK=Math.max(...by.map(x=>sumT(x.t,'kids')),1);
+ return `<div class="sec" style="margin-top:6px"><span class="tape m">מוטת ההשפעה המחוזית</span><span class="small muted">מסכום המסלולים של כל התחומים</span></div>
+ <section class="card" style="margin-bottom:16px"><div class="tbx" style="margin-bottom:12px"><div><b>${nf(K)}</b><span>ילדים</span></div><div><b>${nf(G)}</b><span>גנים</span></div><div><b>${S.tracks.length}</b><span>מסלולים</span></div><div><b>${by.length}</b><span>תחומים</span></div></div>
+ <div class="list">${by.map(({p,t})=>{const k=sumT(t,'kids');return `<a href="#p-${p.id}" class="row hov" style="text-decoration:none;color:var(--ink);gap:10px;padding:6px 4px"><span style="min-width:150px;font-weight:500">${esc(p.domain||p.name)}</span><span style="flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(k/mxK*100)}%;background:#1f9a4e"></i></span><span class="small">${nf(k)} ילדים · ${nf(sumT(t,'gardens'))||0} גנים</span></a>`}).join('')}</div></section>`;
+}
 function personPage(id){
  const p=pid(id),own=S.moves.filter(x=>x.owner_id===id),part=S.moves.filter(x=>(x.partners||[]).includes(id));
  const projs=S.projects.filter(x=>x.member_id===id);
@@ -479,7 +546,7 @@ function personPage(id){
  const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
  return `<div class="hd"><div><a href="${back[0]}" class="small">→ ${back[1]}</a><div class="ph" style="margin-top:10px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div></div>
- ${projH}<div class="grid g2">
+ ${impactBlock(id)}${projH}<div class="grid g2">
   ${projs.length?'':`<section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>`}
   <section class="card"><div class="sec"><span class="tape m">מהלכים שהיא משתתפת בהם</span>${mgr()?`<button class="lnk" data-mlink="${id}">שיוך למהלכים</button>`:`<span class="muted small">${own.length+part.length}</span>`}</div>
    <div class="list">${own.map(x=>mvRow(x,'מובילה')).join('')}${part.map(x=>mvRow(x,'שותפה')).join('')||(own.length?'':'<p class="muted small">עוד לא שויכה למהלכים. אפשר לשייך מתוך כל מהלך.</p>')}</div></section>
@@ -565,8 +632,8 @@ function memSheet(id){
  ${isNew?'':'<p class="small muted">מחיקה מסירה גם את החומרים והפרויקטים של הכרטיס. משימות ומהלכים יישארו, בלי אחראית.</p>'}`;
 }
 function linkSheet(kind,id){
- const isP=kind==='plink',p=isP?S.projects.find(x=>x.id===id):null,m=isP?null:pid(id);
- const title=isP?`שיוך הפרויקט "${esc(p.title)}" למהלכים`:`שיוך ${esc(m.person_name||m.name)} למהלכים`;
+ const isP=kind==='plink'||kind==='tlink',p=isP?(kind==='tlink'?S.tracks:S.projects).find(x=>x.id===id):null,m=isP?null:pid(id);
+ const title=isP?`שיוך ${kind==='tlink'?'המסלול':'הפרויקט'} "${esc(p.title)}" למהלכים`:`שיוך ${esc(m.person_name||m.name)} למהלכים`;
  return `<button class="x" data-close aria-label="סגירה">✕</button><span class="tape">שיוך למהלכים מחוזיים</span><h2 style="font-size:24px">${title}</h2>
  <p class="small muted">${isP?'סמני את המהלכים שהפרויקט משרת.':'סמני את המהלכים שהיא שותפה בהם. מובילת מהלך משתנה מתוך כרטיס המהלך.'}</p>
  <div class="blk">${S.moves.map(x=>{const own=!isP&&(x.owner_id===id||m.kind==='coord'),on=isP?(p.move_ids||[]).includes(x.id):own||(x.partners||[]).includes(id);return `<label class="ms" style="grid-template-columns:28px minmax(0,1fr) auto"><input type="checkbox" data-lk="${kind}|${id}|${x.id}" ${on?'checked':''} ${own?'disabled':''}><span>${x.code?`<span class="code">${esc(x.code)} · </span>`:''}${esc(x.title)}</span>${own?`<span class="small muted">${m.kind==='coord'?'שותפה קבועה':'מובילה'}</span>`:tagH(x.axis)}</label>`}).join('')}</div>`;
@@ -718,7 +785,7 @@ const V={main:home,moves,plans,calendar,regions,library,team};
 function render(){
  if($('gApp').classList.contains('hidden'))return;
  nav();const rt=route();$('view').innerHTML=rt.startsWith('grp-')?groupPage(rt.slice(4)):rt.startsWith('p-')?personPage(rt.slice(2)):V[rt]();
- if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():k==='mem'?memSheet(id):k==='plink'||k==='mlink'?linkSheet(k,id):k==='mat'?matSheet(id):taskSheet(id)}
+ if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():k==='mem'?memSheet(id):k==='plink'||k==='mlink'||k==='tlink'?linkSheet(k,id):k==='mat'?matSheet(id):taskSheet(id)}
 }
 function moreSheet(){
  return `<button class="x" data-close aria-label="סגירה">✕</button><div class="more" style="margin-top:50px">
@@ -740,19 +807,26 @@ document.addEventListener('change',e=>{
  else if(t.dataset.prow){const[id,f]=t.dataset.prow.split('|'),row=S.prows.find(q=>q.id===id);f==='move_id'?upd('mh_plan_rows',row,{[f]:t.value||null}):quiet('mh_plan_rows',row,{[f]:t.value.trim()||null})}
  else if(t.dataset.mt){const[id,i,f]=t.dataset.mt.split('|'),pl=S.plans.find(q=>q.id===id),a=JSON.parse(JSON.stringify(pl.mtss&&pl.mtss.length?pl.mtss:[{pct:'5%'},{pct:'25%'},{pct:'100%'}]));a[i]={...a[i],[f]:t.value.trim()};quiet('mh_plans',pl,{mtss:a})}
  else if(t.dataset.pfield){const[id,f]=t.dataset.pfield.split('|'),pl=S.plans.find(q=>q.id===id);(f==='project_id'?upd:quiet)('mh_plans',pl,{[f]:t.value.trim()||(f==='title'?'תכנית אסטרטגית':null)})}
+ else if(t.dataset.tr){const[id,f]=t.dataset.tr.split('|'),row=S.tracks.find(q=>q.id===id),v=t.value.trim();upd('mh_tracks',row,{[f]:['kids','gardens','teachers'].includes(f)?(v===''?null:parseInt(v)):f==='title'?(v||'מסלול'):v||null})}
+ else if(t.dataset.tra){const[id,y]=t.dataset.tra.split('|'),row=S.tracks.find(q=>q.id===id);upd('mh_tracks',row,{actions:{...(row.actions||{}),[y]:t.value.split('\n').map(x=>x.trim()).filter(Boolean)}})}
+ else if(t.dataset.im){const[mid,f]=t.dataset.im.split('|'),v=t.value.trim();let val=v||null;if(f==='cur_pct'||f==='next_pct')val=v===''?null:+v;if(f==='links')val=v.split('\n').map(l=>{const i=l.lastIndexOf('|');return i<0?{t:'',u:l.trim()}:{t:l.slice(0,i).trim(),u:l.slice(i+1).trim()}}).filter(l=>l.u);saveIm(mid,{[f]:val})}
  else if(t.dataset.lk){const[k,id,mid]=t.dataset.lk.split('|');
-  if(k==='plink'){const p=S.projects.find(x=>x.id===id),a=new Set(p.move_ids||[]);t.checked?a.add(mid):a.delete(mid);const nv=[...a];p.move_ids=nv;sb.from('mh_projects').update({move_ids:nv}).eq('id',id).then(({error})=>{if(error){toast('לא נשמר: '+error.message);loadAll().then(render)}else render()})}
+  if(k==='plink'||k==='tlink'){const p=(k==='tlink'?S.tracks:S.projects).find(x=>x.id===id),a=new Set(p.move_ids||[]);t.checked?a.add(mid):a.delete(mid);const nv=[...a];p.move_ids=nv;sb.from(k==='tlink'?'mh_tracks':'mh_projects').update({move_ids:nv}).eq('id',id).then(({error})=>{if(error){toast('לא נשמר: '+error.message);loadAll().then(render)}else render()})}
   else{const m=S.moves.find(x=>x.id===mid),a=new Set(m.partners||[]);t.checked?a.add(id):a.delete(id);upd('mh_moves',m,{partners:[...a]})}}
  else if(t.dataset.ms!=null){const a=[...x.milestones];a[t.dataset.ms]={...a[t.dataset.ms],ok:t.checked};upd('mh_moves',x,{milestones:a})}
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-iedit],[data-addtr],[data-deltr],[data-tlink]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
  if(d.editmat)return openS('mat',d.editmat);
+ if(d.iedit!=null){ui.iedit=!ui.iedit;render();return}
+ if(d.addtr){const n=S.tracks.filter(x=>x.member_id===d.addtr).length;const r=await ins('mh_tracks',{member_id:d.addtr,title:'מסלול חדש',color:Object.keys(TCOL)[n%6],sort:n+1});if(r){S.tracks.push(r);render()}return}
+ if(d.deltr){if(!confirm('למחוק את המסלול?'))return;if(await del('mh_tracks',d.deltr)){S.tracks=S.tracks.filter(x=>x.id!==d.deltr);render()}return}
+ if(d.tlink)return openS('tlink',d.tlink);
  if(d.pedit!=null){ui.pedit=!ui.pedit;render();return}
  if(d.psel){ui.psel=ui.psel||{};ui.psel[ui.plan]=d.psel;render();return}
  if(d.newplan!=null){const r=await ins('mh_plans',{member_id:ui.plan,title:'תכנית אסטרטגית',sort:S.plans.length+1});if(r){S.plans.push(r);ui.psel=ui.psel||{};ui.psel[ui.plan]=r.id;ui.pedit=true;render()}return}
