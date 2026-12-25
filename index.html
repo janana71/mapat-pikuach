@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798224143">
+<meta name="app-version" content="1798224406">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -507,7 +507,7 @@ function impactBlock(id){
   const mvs=(t.move_ids||[]).map(mid=>S.moves.find(m=>m.id===mid)).filter(Boolean);
   if(E)return `<div class="trk" style="--tc:${c[0]};--tb:${c[1]}"><h4><input data-tr="${t.id}|title" value="${esc(t.title)}" aria-label="שם המסלול" style="color:#3b2a24"></h4><div class="tb">
    <label>צבע<select data-tr="${t.id}|color">${Object.entries(TCOL).map(([k,v])=>`<option value="${k}" ${t.color===k?'selected':''}>${v[2]}</option>`).join('')}</select></label>
-   ${YRS.map(y=>`<label>פעולות ${y} (שורה לכל פעולה)<textarea data-tra="${t.id}|${y}">${esc((a[y]||[]).join('\n'))}</textarea></label>`).join('')}
+   ${YRS.map(y=>`<label>פעולות ${y} (שורה לכל פעולה)<textarea data-tra="${t.id}|${esc(y)}">${esc((a[y]||[]).join('\n'))}</textarea></label>`).join('')}
    <label>מרחבי השפעה – מספרים</label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><input type="number" min="0" data-tr="${t.id}|kids" value="${t.kids??''}" placeholder="ילדים" aria-label="ילדים"><input type="number" min="0" data-tr="${t.id}|gardens" value="${t.gardens??''}" placeholder="גנים" aria-label="גנים"><input type="number" min="0" data-tr="${t.id}|teachers" value="${t.teachers??''}" placeholder="גננות" aria-label="גננות"></div>
    <label>שנת מרחבי ההשפעה<input data-tr="${t.id}|impact_label" value="${esc(t.impact_label||'')}" placeholder="למשל: ${YEAR}"></label>
    <label>עוד על ההשפעה (שורה לכל פריט)<textarea data-tr="${t.id}|extra" style="min-height:50px">${esc(t.extra||'')}</textarea></label>
