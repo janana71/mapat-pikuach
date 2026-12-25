@@ -433,7 +433,6 @@ function home(){
  const hr=d.getHours(),greet=hr<12?'בוקר טוב':hr<17?'צהריים טובים':'ערב טוב';
  return `<div class="hd"><div><span class="tape">יום ${DAYS[d.getDay()]}, ${d.getDate()} ב${MONF[d.getMonth()]}</span><h1 style="margin-top:12px">${greet}${first?', '+esc(first):''}</h1><p>${p?esc(p.role_title):'מנהלת המערכת'} · ${YEAR}</p></div>
   <div class="kpis"><div class="kpi"><b>${S.moves.length}</b><span>מהלכים</span></div><div class="kpi alert"><b>${risk.length}</b><span>בסיכון</span></div><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
- <section class="hero" aria-label="מצפן המחוז ${YEAR}">${axes}</section>
  ${groupsBlock()}
  ${districtImpact()}
  <div class="sec" style="margin-top:6px"><span class="tape l">מבנה ארגוני</span></div>
