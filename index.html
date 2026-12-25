@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798228565">
+<meta name="app-version" content="1798228745">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -55,6 +55,11 @@ a{color:var(--ink)}
 .tbx{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.tbx div{border:1.5px solid var(--line);border-radius:12px;padding:6px 14px;text-align:center;min-width:90px}.tbx b{display:block;font-size:24px}.tbx span{font-size:13px}
 .fc{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:110px}.fc div{width:70px;border-radius:8px 8px 0 0;color:#fff;font-weight:700;text-align:center;padding-top:6px;font-size:15px}.fc small{display:block;text-align:center;font-size:12px;color:var(--mute)}
 .pdbox{background:#f1e6fa;border-color:#b98ad9!important}
+.mrow{gap:6px;margin:0 0 8px;align-items:center}
+.mlink{flex:1;display:flex!important;align-items:center;gap:12px;padding:14px 16px!important;min-height:56px;font-size:18px;font-weight:500;color:var(--ink)!important;text-decoration:none;background:color-mix(in srgb,var(--bg) 45%,var(--card));border:1.5px solid color-mix(in srgb,var(--ink) 12%,transparent)!important;border-radius:16px;transition:background .15s,transform .15s}
+.mlink:hover{background:color-mix(in srgb,var(--mint) 60%,var(--card));transform:translateY(-1px)}
+.mlink svg{width:24px;height:24px;flex:none}.mlink span{flex:1}.mlink i{font-style:normal;font-size:18px;color:var(--mute)}
+.mrow .rm{min-width:40px;min-height:40px}
 </style>
 </head>
 <body>
@@ -451,7 +456,7 @@ function home(){
 const pl=(n,one,many)=>n===1?one:`${n} ${many}`;
 const GRP={int:{n:'מתכללות',b:'var(--mint)',i:'users'},ins:{n:'מדריכות מחוזיות',b:'var(--lil)',i:'sprout'}};
 const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
-const matList=(arr,mid,grp,proj)=>`<div class="lib">${arr.map(m=>`<div class="row" style="border-bottom:1px dashed var(--line)"><a href="${esc(m.url)}" target="_blank" rel="noopener" style="flex:1;border:0">${svg('lib')}${esc(m.title)}</a>${canMat(m.member_id,m.grp)?`<button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
+const matList=(arr,mid,grp,proj)=>`<div class="lib">${arr.map(m=>`<div class="row mrow"><a class="mlink" href="${esc(m.url)}" target="_blank" rel="noopener">${svg('lib')}<span>${esc(m.title)}</span><i aria-hidden="true">↖</i></a>${canMat(m.member_id,m.grp)?`<button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
  ${canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" data-proj="${proj||''}" style="flex-wrap:wrap"><input name="t" placeholder="שם החומר" aria-label="שם החומר" required><input name="u" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
 function glance(){
  const R=S.reg&&!S.reg.no?S.reg:null,nirit=S.members.find(p=>p.kind==='coord');
