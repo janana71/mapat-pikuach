@@ -156,6 +156,17 @@ h2.pg{margin:4px 0 16px;font-size:24px}
 .st-b{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
 .i-n{flex:1}.i-det{margin:4px 0 0;padding-inline-start:16px;font-size:12.5px;color:#5E5560;line-height:1.55}.i-src{color:var(--teal);font-size:12px}.i-a{color:var(--muted);font-size:12.5px}
 .irow .ed{margin-inline-start:auto}
+.hd-pisga{font-size:12.5px;opacity:.9;margin-top:2px}
+.s-pisga{font-size:15px;opacity:.95;margin:2px 0}
+.mz{opacity:.85;font-size:.92em}
+.scard .hd .mz{opacity:.85}
+fieldset.checks{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px}
+fieldset.checks legend{font-size:14px;font-weight:500;padding:0 4px}
+label.chk{flex-direction:row!important;align-items:center;gap:6px!important;font-weight:400!important}
+.pisga-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pisga-card{margin-bottom:0}
+.pc-stats{display:flex;gap:14px;margin:-4px 0 10px;font-size:14px;color:var(--muted)}
+.pc-stats b{color:var(--teal);font-size:18px}
 /* tables & dashboard */
 .panel{background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(138,42,74,.08);padding:18px;margin-bottom:16px}
 .panel h3{margin:0 0 12px;font-size:18px}
@@ -299,6 +310,8 @@ const DOMAINS = [
   {k:'קידום בריאות', c:'#1F6B3A', l:'#E4F2E8'},
 ];
 const ROLES = ['מדריכה','יועצת','עתודה להדרכה'];
+const PISGOT = ['כפר סבא','ראש העין','לוד','רחובות','ראשון לציון','טייבה'];
+const pisgaTxt = s => (s.pisga||[]).join(' · ') + (s.mz ? ` <span class="mz">(מ.צ: ${esc(s.mz)})</span>` : '');
 const SP_ST = {'פעיל':['#E4F2E8','#1F6B3A'],'נפתח השנה':['#E3F0F0','#12555B'],'בהקמה':['#FBEEDD','#8A4A0B'],'בתהליך מיפוי':['#EFE8F6','#5B2D8E'],'מתוכנן':['#EEF0F2','#555F6B']};
 const CL_ST = {'בהכנה':['#EEF0F2','#555F6B'],'הוגש':['#E8EEF8','#1F4E9E'],'אושר':['#E4F2E8','#1F6B3A'],'נדחה':['#FDECEC','#A32D2D']};
 
@@ -306,7 +319,7 @@ const st = {
   pending: [],
   year: localStorage.getItem('pk_year') || YEARS[0],
   view: 'home', supId: null, tab: 'card', editing: false, q: '',
-  filterAuth: '', filterDom: '',
+  filterAuth: '', filterDom: '', filterPisga: '',
   me: null, isAdmin: false,
   sups: [], auth: [], staff: [], leads: [], spaces: [], calls: []
 };
@@ -382,7 +395,7 @@ function qDelete(k, id){
   st.pending = st.pending.filter(p => p.id!==id);
   if (!isTmp(id)) st.pending.push({op:'del', k, id, sid:r.supervisor_id});
 }
-const FIELDS = {a:['name','gardens'], s:['name','role','seniority_years','notes'], l:['domain','name','gardens'], m:['name','authority','status','leader','gardens'], c:['name','authority','status','gardens','details'], p:['name']};
+const FIELDS = {a:['name','gardens'], s:['name','role','seniority_years','notes'], l:['domain','name','gardens'], m:['name','authority','status','leader','gardens'], c:['name','authority','status','gardens','details'], p:['name','pisga','mz']};
 const pick = (k, r) => Object.fromEntries(FIELDS[k].filter(f=>f in r).map(f=>[f, r[f] ?? null]));
 async function saveAll(){
   if (!st.pending.length) return true;
@@ -464,6 +477,7 @@ function renderHome(m){
     if (q && !(s.name.includes(q) || [A,S,L,forSup(st.spaces,s.id),forSup(st.calls,s.id)].some(arr=>arr.some(a=>a.name.includes(q))))) return false;
     if (st.filterAuth && !A.some(a=>a.name===st.filterAuth)) return false;
     if (st.filterDom && L.some(l=>l.domain===st.filterDom)) return false;
+    if (st.filterPisga && !((s.pisga||[]).includes(st.filterPisga) || s.mz===st.filterPisga)) return false;
     return true;
   });
   m.innerHTML = `
@@ -477,6 +491,7 @@ function renderHome(m){
     </div>
     <div class="toolbar">
       <select id="fAuth"><option value="">כל הרשויות</option>${allAuth.map(a=>`<option ${a===st.filterAuth?'selected':''}>${esc(a)}</option>`).join('')}</select>
+      <select id="fPisga"><option value="">כל הפסג״ות</option>${PISGOT.map(x=>`<option ${x===st.filterPisga?'selected':''}>${x}</option>`).join('')}</select>
       <select id="fDom"><option value="">כל התחומים</option>${DOMAINS.map(d=>`<option value="${d.k}" ${d.k===st.filterDom?'selected':''}>ללא מובילה ב${d.k}</option>`).join('')}</select>
       <span style="color:var(--muted);font-size:14px">${list.length} מפקחות</span>
       <div class="grow"></div>
@@ -485,7 +500,7 @@ function renderHome(m){
     <div class="grid">${list.map(s => {
       const A = forSup(st.auth, s.id), S = forSup(st.staff, s.id), L = forSup(st.leads, s.id);
       return `<div class="scard" data-id="${s.id}">
-        <div class="hd"><b>${esc(s.name)}</b>${st.pending.some(p=>p.sid===s.id)?`<br><span class="pend-badge">✎ ${st.pending.filter(p=>p.sid===s.id).length} שינויים שלא נשמרו</span>`:''}</div>
+        <div class="hd"><b>${esc(s.name)}</b>${(s.pisga||[]).length||s.mz?`<div class="hd-pisga">פסג״ה: ${pisgaTxt(s)}</div>`:''}${st.pending.some(p=>p.sid===s.id)?`<br><span class="pend-badge">✎ ${st.pending.filter(p=>p.sid===s.id).length} שינויים שלא נשמרו</span>`:''}</div>
         <div class="bd">
           <div class="stats">
             <div class="stat"><b>${sumG(A)}</b><span>גנים</span></div>
@@ -504,6 +519,7 @@ function renderHome(m){
   m.querySelectorAll('.scard').forEach(c => c.onclick = () => location.hash = 'sup/'+c.dataset.id);
   $('#fAuth').onchange = e => { st.filterAuth = e.target.value; render(); };
   $('#fDom').onchange = e => { st.filterDom = e.target.value; render(); };
+  $('#fPisga').onchange = e => { st.filterPisga = e.target.value; render(); };
   $('#addSup').onclick = () => openDlg('מפקחת חדשה', [{k:'name',l:'שם המפקחת',req:true}], async v => {
     const max = Math.max(0, ...st.sups.map(s=>s.sort_order||0));
     const {data, error} = await sb.from('pk_supervisors').insert({name:v.name, sort_order:max+1}).select().single();
@@ -573,15 +589,15 @@ function renderSup(m){
       ${st.editing ? '' : `<button class="btn pri" id="tglEdit">✎ עריכה</button>`}
       <button class="btn" onclick="window.print()">🖨 הדפסה</button>
     </div>
-    ${st.editing ? `<div class="editbar">✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. שינויים שעדיין לא נשמרו מסומנים במסגרת כתומה. <button class="link" id="renSup">שינוי שם המפקחת</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
+    ${st.editing ? `<div class="editbar">✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. שינויים שעדיין לא נשמרו מסומנים במסגרת כתומה. <button class="link" id="renSup">פרטי המפקחת (שם ופסג״ה)</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
     <div class="slide ${st.editing?'editing':''}" id="supBody">
-      <div class="s-head"><h1>${esc(s.name)}</h1><div>מפקחת · סה"כ גנים ${YEARS.map((y,i)=>`${y}: <b>${tots[i]}</b>`).join(' · ')}</div></div>
+      <div class="s-head"><h1>${esc(s.name)}</h1>${(s.pisga||[]).length||s.mz?`<div class="s-pisga">פסג״ה: ${pisgaTxt(s)}</div>`:''}<div>מפקחת · סה"כ גנים ${YEARS.map((y,i)=>`${y}: <b>${tots[i]}</b>`).join(' · ')}</div></div>
       <div class="ycols">${YEARS.map(y => yearCol(s, y)).join('')}</div>
       <p class="legend">מסגרת מקווקוות = חדש לעומת השנה הקודמת · <span style="text-decoration:line-through">קו חוצה</span> = היה בשנה הקודמת ולא קיים בשנה זו · (מספר אפור) = מספר הגנים בשנה הקודמת</p>
     </div>`;
   const body = $('#supBody');
   if ($('#tglEdit')) $('#tglEdit').onclick = () => setEditing(true);
-  if ($('#renSup')) $('#renSup').onclick = () => openDlg('שינוי שם', [{k:'name',l:'שם המפקחת',v:s.name,req:true}], v => { qUpdate('p', s.id, {name:v.name}); changed('השם עודכן (לא נשמר עדיין)'); });
+  if ($('#renSup')) $('#renSup').onclick = () => openDlg('פרטי המפקחת', [{k:'name',l:'שם המפקחת',v:s.name,req:true},{k:'pisga',l:'פסג״ה (אפשר לסמן כמה)',v:s.pisga||[],type:'checks',opts:PISGOT},{k:'mz',l:'מ.צ',v:s.mz||'',sel:['',...PISGOT]}], v => { qUpdate('p', s.id, {name:v.name, pisga:v.pisga, mz:v.mz||null}); changed('הפרטים עודכנו (לא נשמר עדיין)'); });
   if ($('#delSup')) $('#delSup').onclick = async () => {
     if (!confirm(`למחוק את ${s.name} וכל הנתונים שלה בכל השנים? המחיקה מתבצעת מיד ולא ניתן לבטל אותה.`)) return;
     const {error} = await sb.from('pk_supervisors').delete().eq('id', s.id);
@@ -700,6 +716,13 @@ function renderDistrict(m){
       ${st.sups.map(s=>`<tr><td><a href="#sup/${s.id}">${esc(s.name)}</a></td>${DOMAINS.map(d=>{const n=L.filter(l=>l.supervisor_id===s.id && l.domain===d.k).length; return n?`<td class="c" style="background:${d.l};color:${d.c}">${n}</td>`:`<td class="c zero">0</td>`}).join('')}</tr>`).join('')}
       </table></div></div>
     ${callsPanel}
+    <h2 class="pg" style="margin-top:26px">פילוח לפי פסג״ה · ${y}</h2>
+    <div class="pisga-grid">${PISGOT.map(pg => { const main = st.sups.filter(s=>(s.pisga||[]).includes(pg)), mzs = st.sups.filter(s=>s.mz===pg && !(s.pisga||[]).includes(pg));
+      const g = sumG(A.filter(a=>main.some(s=>s.id===a.supervisor_id)));
+      return `<div class="panel pisga-card"><h3>${pg}</h3><div class="pc-stats"><span><b>${main.length}</b> מפקחות</span><span><b>${g}</b> גנים</span>${mzs.length?`<span><b>${mzs.length}</b> מ.צ</span>`:''}</div>
+        <div class="chips" style="justify-content:flex-start">${main.map(s=>`<a class="chip light" href="#sup/${s.id}" style="text-decoration:none;color:inherit">${esc(s.name)}${(s.pisga||[]).length>1?' <span class="tag-sen">גם '+esc(s.pisga.filter(x=>x!==pg).join(', '))+'</span>':''}</a>`).join('')}
+        ${mzs.map(s=>`<a class="chip light" href="#sup/${s.id}" style="text-decoration:none;color:#8A4A0B;border-style:dashed">${esc(s.name)} <span class="tag-new">מ.צ</span></a>`).join('')}</div></div>`; }).join('')}</div>
+    <p style="font-size:12.5px;color:var(--muted);margin:-6px 0 0">מפקחת שמשויכת לשתי פסג״ות נספרת בשתיהן, ולכן סכום הגנים בין הפסג״ות גבוה מסך הגנים במחוז.</p>
     <h2 class="pg" style="margin-top:26px">רשויות</h2>
     <div class="panel"><h3>רשויות במחוז (${authRows.length})</h3><div class="scroll">
       <table><tr><th>רשות</th><th>גנים</th><th>מפקחות</th></tr>
@@ -738,7 +761,10 @@ async function renderUsers(m){
 /* ---------- dialog ---------- */
 function openDlg(title, fields, onSave){
   const f = $('#dlgForm');
-  f.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(x => x.opts
+  f.innerHTML = `<h3>${esc(title)}</h3>` + fields.map(x => x.type==='checks'
+    ? `<fieldset class="checks"><legend>${x.l}</legend>${x.opts.map(o=>`<label class="chk"><input type="checkbox" name="${x.k}" value="${esc(o)}" ${(x.v||[]).includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</fieldset>`
+    : x.sel ? `<label>${x.l}<select name="${x.k}">${x.sel.map(o=>`<option value="${esc(o)}" ${o===x.v?'selected':''}>${esc(o)||'— ללא —'}</option>`).join('')}</select></label>`
+    : x.opts
     ? `<label>${x.l}<select name="${x.k}">${x.opts.map(o=>`<option value="${esc(o)}" ${o===x.v?'selected':''}>${esc(o)||'— ללא —'}</option>`).join('')}</select></label>`
     : x.type==='textarea' ? `<label>${x.l}<textarea name="${x.k}" rows="6">${esc(x.v??'')}</textarea></label>`
     : `<label>${x.l}<input name="${x.k}" type="${x.type||'text'}" ${x.type==='number'?'min="0" inputmode="numeric"':''} value="${esc(x.v??'')}" ${x.req?'required':''}></label>`).join('')
@@ -747,7 +773,9 @@ function openDlg(title, fields, onSave){
   f.onsubmit = async e => {
     if (e.submitter?.value==='cancel') return;
     e.preventDefault();
-    const v = Object.fromEntries(new FormData(f)); d.close(); await onSave(v);
+    const fd = new FormData(f), v = Object.fromEntries(fd);
+    fields.filter(x=>x.type==='checks').forEach(x => v[x.k] = fd.getAll(x.k));
+    d.close(); await onSave(v);
   };
 }
 
