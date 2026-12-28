@@ -167,6 +167,13 @@ label.chk{flex-direction:row!important;align-items:center;gap:6px!important;font
 .pisga-card{margin-bottom:0}
 .pc-stats{display:flex;gap:14px;margin:-4px 0 10px;font-size:14px;color:var(--muted)}
 .pc-stats b{color:var(--teal);font-size:18px}
+.pd{border-color:#8BB8BC;background:#F4FAFA}
+.pd-note{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.pd-h{font-size:13px;font-weight:700;color:var(--teal);margin:12px 0 6px;border-top:1px dashed var(--line);padding-top:10px}
+.progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:16px}
+.prog{background:#fff;border-radius:14px;box-shadow:0 3px 12px rgba(138,42,74,.08);padding:12px 14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.prog-ic{font-size:24px}
+.prog .ed{margin-inline-start:auto}
 /* tables & dashboard */
 .panel{background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(138,42,74,.08);padding:18px;margin-bottom:16px}
 .panel h3{margin:0 0 12px;font-size:18px}
@@ -310,8 +317,10 @@ const DOMAINS = [
   {k:'קידום בריאות', c:'#1F6B3A', l:'#E4F2E8'},
 ];
 const ROLES = ['מדריכה','יועצת','עתודה להדרכה'];
-const PISGOT = ['כפר סבא','ראש העין','לוד','רחובות','ראשון לציון','טייבה'];
-const pisgaTxt = s => (s.pisga||[]).join(' · ') + (s.mz ? ` <span class="mz">(מ.צ: ${esc(s.mz)})</span>` : '');
+const PISGOT = ['כפר סבא','ראש העין','לוד','רחובות','ראשון לציון','טייבה','אריאל','שומרון'];
+const DAYS = ["א'","ב'","ג'","ד'","ה'"];
+const progIcon = t => [['מדריכות','🌟'],['עתודה','🪜'],['רגשי','💛'],['מונטסורי','🧩'],['חצר','🌳'],['מצוינות','🏆'],['הכלה','🤝'],['עולים','🏠']].find(([k])=>t.includes(k))?.[1] || '✦';
+const pisgaTxt = s => (s.pisga||[]).join(' · ') + (s.mz ? ` <span class="mz">(מ.צ: ${esc(s.mz)})</span>` : '') + (s.guide_day ? ` · יום הדרכה ${esc(s.guide_day)}` : '');
 const SP_ST = {'פעיל':['#E4F2E8','#1F6B3A'],'נפתח השנה':['#E3F0F0','#12555B'],'בהקמה':['#FBEEDD','#8A4A0B'],'בתהליך מיפוי':['#EFE8F6','#5B2D8E'],'מתוכנן':['#EEF0F2','#555F6B']};
 const CL_ST = {'בהכנה':['#EEF0F2','#555F6B'],'הוגש':['#E8EEF8','#1F4E9E'],'אושר':['#E4F2E8','#1F6B3A'],'נדחה':['#FDECEC','#A32D2D']};
 
@@ -321,7 +330,7 @@ const st = {
   view: 'home', supId: null, tab: 'card', editing: false, q: '',
   filterAuth: '', filterDom: '', filterPisga: '',
   me: null, isAdmin: false,
-  sups: [], auth: [], staff: [], leads: [], spaces: [], calls: []
+  sups: [], auth: [], staff: [], leads: [], spaces: [], calls: [], pdc: [], pdp: []
 };
 if (!YEARS.includes(st.year)) st.year = YEARS[0];
 st.editing = sessionStorage.getItem('pk_edit') === '1';
@@ -362,9 +371,9 @@ async function boot(){
 /* ---------- data ---------- */
 async function loadAll(){
   const q = t => sb.from(t).select('*').range(0, 9999);
-  const [s,a,f,l,sp,cl] = await Promise.all([q('pk_supervisors').order('sort_order').order('name'), q('pk_authorities').order('name'), q('pk_staff').order('name'), q('pk_leads').order('name'), q('pk_stem_spaces').order('name'), q('pk_calls').order('name')]);
-  for (const r of [s,a,f,l,sp,cl]) if (r.error){ toast('שגיאה בטעינה: '+r.error.message); return; }
-  st.sups=s.data; st.auth=a.data; st.staff=f.data; st.leads=l.data; st.spaces=sp.data; st.calls=cl.data;
+  const [s,a,f,l,sp,cl,pc,pp] = await Promise.all([q('pk_supervisors').order('sort_order').order('name'), q('pk_authorities').order('name'), q('pk_staff').order('name'), q('pk_leads').order('name'), q('pk_stem_spaces').order('name'), q('pk_calls').order('name'), q('pk_pd_courses').order('sort_order'), q('pk_pd_programs').order('sort_order')]);
+  for (const r of [s,a,f,l,sp,cl,pc,pp]) if (r.error){ toast('שגיאה בטעינה: '+r.error.message); return; }
+  st.sups=s.data; st.auth=a.data; st.staff=f.data; st.leads=l.data; st.spaces=sp.data; st.calls=cl.data; st.pdc=pc.data; st.pdp=pp.data;
 }
 const ARR = () => ({a:st.auth, s:st.staff, l:st.leads, m:st.spaces, c:st.calls});
 const forSup = (arr, sid, y=st.year) => arr.filter(r => r.supervisor_id===sid && r.year===y);
@@ -375,8 +384,8 @@ function isNew(kind, r){
   return !arr.some(x => x.supervisor_id===r.supervisor_id && x.year===py && x.name.trim()===r.name.trim() && (kind!=='l' || x.domain===r.domain));
 }
 /* ---------- pending changes (saved only on "שמירת שינויים") ---------- */
-const TBL = {a:'pk_authorities', s:'pk_staff', l:'pk_leads', m:'pk_stem_spaces', c:'pk_calls', p:'pk_supervisors'};
-const ARRK = k => k==='p' ? st.sups : ARR()[k];
+const TBL = {pc:'pk_pd_courses', pp:'pk_pd_programs', a:'pk_authorities', s:'pk_staff', l:'pk_leads', m:'pk_stem_spaces', c:'pk_calls', p:'pk_supervisors'};
+const ARRK = k => k==='p' ? st.sups : k==='pc' ? st.pdc : k==='pp' ? st.pdp : ARR()[k];
 const isTmp = id => String(id).startsWith('tmp-');
 function changed(msg){ if (msg) toast(msg); render(); }
 function qInsert(k, row){
@@ -395,7 +404,7 @@ function qDelete(k, id){
   st.pending = st.pending.filter(p => p.id!==id);
   if (!isTmp(id)) st.pending.push({op:'del', k, id, sid:r.supervisor_id});
 }
-const FIELDS = {a:['name','gardens'], s:['name','role','seniority_years','notes'], l:['domain','name','gardens'], m:['name','authority','status','leader','gardens'], c:['name','authority','status','gardens','details'], p:['name','pisga','mz']};
+const FIELDS = {a:['name','gardens'], s:['name','role','seniority_years','notes'], l:['domain','name','gardens'], m:['name','authority','status','leader','gardens'], c:['name','authority','status','gardens','details'], p:['name','pisga','mz','guide_day'], pc:['pisga','title','sort_order'], pp:['title','sort_order']};
 const pick = (k, r) => Object.fromEntries(FIELDS[k].filter(f=>f in r).map(f=>[f, r[f] ?? null]));
 async function saveAll(){
   if (!st.pending.length) return true;
@@ -440,7 +449,7 @@ function renderEditBar(){
   $('#geSave').disabled = !n; $('#geCancel').disabled = !n;
 }
 function markPending(){
-  st.pending.forEach(p => { if (p.op==='del') return; document.querySelectorAll(`button[data-act="edit"][data-id="${p.id}"]`).forEach(b => b.closest('.chip,.lead2,.irow')?.classList.add('pend')); });
+  st.pending.forEach(p => { if (p.op==='del') return; document.querySelectorAll(`button[data-act="edit"][data-id="${p.id}"]`).forEach(b => b.closest('.chip,.lead2,.irow,.prog')?.classList.add('pend')); });
 }
 
 /* ---------- routing ---------- */
@@ -464,6 +473,7 @@ function renderYears(){
 function render(){
   renderYears();
   const m = $('#main');
+  m.onclick = null; m.classList.toggle('editing', st.view==='district' && st.editing);
   ({home:renderHome, district:renderDistrict, log:renderLog, users:renderUsers, sup:renderSup})[st.view](m);
   renderEditBar(); markPending();
 }
@@ -576,6 +586,9 @@ function yearCol(s, y){
     <span class="label sm">קולות קוראים</span>
     <div class="ilist">${C.map(irow('c', CL_ST)).join('')}${goneRows(gC)}${!C.length && !gC.length ? '<span class="dash">—</span>' : ''}
       <button class="add" data-add="c" data-y='${y}'>+ קול קורא</button></div>
+    <span class="label sm">פיתוח מקצועי בפסג״ה</span>
+    ${(s.pisga||[]).length ? (s.pisga||[]).map(pg => { const cs = st.pdc.filter(c=>c.year===y && c.pisga===pg); return `<div class="grp-t">${esc(pg)}</div><div class="chips">${cs.map(c=>`<span class="chip light pd">${esc(c.title)}</span>`).join('') || '<span class="dash">—</span>'}</div>`; }).join('') : '<span class="dash">אין שיוך לפסג״ה</span>'}
+    <p class="pd-note">נערך בתמונה המחוזית</p>
   </div>`;
 }
 function renderSup(m){
@@ -589,7 +602,7 @@ function renderSup(m){
       ${st.editing ? '' : `<button class="btn pri" id="tglEdit">✎ עריכה</button>`}
       <button class="btn" onclick="window.print()">🖨 הדפסה</button>
     </div>
-    ${st.editing ? `<div class="editbar">✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. שינויים שעדיין לא נשמרו מסומנים במסגרת כתומה. <button class="link" id="renSup">פרטי המפקחת (שם ופסג״ה)</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
+    ${st.editing ? `<div class="editbar">✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. שינויים שעדיין לא נשמרו מסומנים במסגרת כתומה. <button class="link" id="renSup">פרטי המפקחת (שם, פסג״ה ויום הדרכה)</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
     <div class="slide ${st.editing?'editing':''}" id="supBody">
       <div class="s-head"><h1>${esc(s.name)}</h1>${(s.pisga||[]).length||s.mz?`<div class="s-pisga">פסג״ה: ${pisgaTxt(s)}</div>`:''}<div>מפקחת · סה"כ גנים ${YEARS.map((y,i)=>`${y}: <b>${tots[i]}</b>`).join(' · ')}</div></div>
       <div class="ycols">${YEARS.map(y => yearCol(s, y)).join('')}</div>
@@ -597,7 +610,7 @@ function renderSup(m){
     </div>`;
   const body = $('#supBody');
   if ($('#tglEdit')) $('#tglEdit').onclick = () => setEditing(true);
-  if ($('#renSup')) $('#renSup').onclick = () => openDlg('פרטי המפקחת', [{k:'name',l:'שם המפקחת',v:s.name,req:true},{k:'pisga',l:'פסג״ה (אפשר לסמן כמה)',v:s.pisga||[],type:'checks',opts:PISGOT},{k:'mz',l:'מ.צ',v:s.mz||'',sel:['',...PISGOT]}], v => { qUpdate('p', s.id, {name:v.name, pisga:v.pisga, mz:v.mz||null}); changed('הפרטים עודכנו (לא נשמר עדיין)'); });
+  if ($('#renSup')) $('#renSup').onclick = () => openDlg('פרטי המפקחת', [{k:'name',l:'שם המפקחת',v:s.name,req:true},{k:'pisga',l:'פסג״ה (אפשר לסמן כמה)',v:s.pisga||[],type:'checks',opts:PISGOT},{k:'mz',l:'מ.צ',v:s.mz||'',sel:['',...PISGOT]},{k:'guide_day',l:'יום הדרכה',v:s.guide_day||'',sel:['',...DAYS]}], v => { qUpdate('p', s.id, {name:v.name, pisga:v.pisga, mz:v.mz||null, guide_day:v.guide_day||null}); changed('הפרטים עודכנו (לא נשמר עדיין)'); });
   if ($('#delSup')) $('#delSup').onclick = async () => {
     if (!confirm(`למחוק את ${s.name} וכל הנתונים שלה בכל השנים? המחיקה מתבצעת מיד ולא ניתן לבטל אותה.`)) return;
     const {error} = await sb.from('pk_supervisors').delete().eq('id', s.id);
@@ -619,22 +632,28 @@ const fieldsFor = (k, r={}, extra={}) => ({
   s: [{k:'name',l:'שם',v:r.name,req:true},{k:'role',l:'תפקיד',v:r.role||extra.role||'מדריכה',opts:ROLES},{k:'seniority_years',l:'ותק בהדרכה (שנים)',v:r.seniority_years??'',type:'number'}],
   l: [{k:'domain',l:'תחום',v:r.domain||extra.dom||'שפה',opts:DOMAINS.map(d=>d.k)},{k:'name',l:'שם המובילה',v:r.name,req:true},{k:'gardens',l:'מספר גננות',v:r.gardens??'',type:'number'}],
   m: [{k:'name',l:'שם / מיקום המרחב',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'פעיל',opts:Object.keys(SP_ST)},{k:'leader',l:'מובילת המרחב',v:r.leader||''},{k:'gardens',l:'מספר גנים',v:r.gardens??'',type:'number'}],
+  pc: [{k:'title',l:'שם ההשתלמות',v:r.title,req:true}],
+  pp: [{k:'title',l:'שם התכנית',v:r.title,req:true}],
   c: [{k:'name',l:'שם הקול הקורא',v:r.name,req:true},{k:'authority',l:'רשות',v:r.authority||'',opts:authOpts(extra.sid||r.supervisor_id, r.year||extra.y, r.authority)},{k:'status',l:'סטטוס',v:r.status||'בהכנה',opts:Object.keys(CL_ST)},{k:'details',l:'גנים משתתפים (גן אחד בכל שורה)',v:r.details||'',type:'textarea'}],
 })[k];
 function authOpts(sid, y, cur){ const s = new Set(['', ...forSup(st.auth, sid, y).map(a=>a.name)]); if (cur) s.add(cur); return [...s]; }
-const titles = {a:'רשות', s:'אשת צוות', l:'מובילת תחום', m:'מרחב STEM', c:'קול קורא'};
+const titles = {pc:'השתלמות', pp:'תכנית רוחב', a:'רשות', s:'אשת צוות', l:'מובילת תחום', m:'מרחב STEM', c:'קול קורא'};
 function clean(v){ if ('details' in v){ v.details = v.details.trim() || null; v.gardens = v.details ? v.details.split('\n').filter(x=>x.trim()).length : null; } for (const k of ['authority','leader']) if (k in v && v[k]==='') v[k] = null; for (const k of ['gardens','seniority_years']) if (k in v) v[k] = (v[k]==='' || v[k]==null) ? null : parseInt(v[k],10); return v; }
+function addPd(k, ds){
+  const y = st.year, arr = ARRK(k).filter(x=>x.year===y && (k!=='pc' || x.pisga===ds.pg));
+  openDlg(`הוספת ${titles[k]}${k==='pc'?' · '+ds.pg:''} · ${y}`, fieldsFor(k, {}), v => { qInsert(k, {...v, year:y, ...(k==='pc'?{pisga:ds.pg}:{}), sort_order: arr.length+1}); changed('נוסף (לא נשמר עדיין)'); });
+}
 function addItem(s, k, ds){
   const y = ds.y || YEARS[0];
   openDlg(`הוספת ${titles[k]} · ${y}`, fieldsFor(k, {}, {...ds, sid:s.id}), v => { qInsert(k, {...clean(v), supervisor_id:s.id, year:y}); changed('נוסף (לא נשמר עדיין)'); });
 }
 function editItem(k, id){
-  const r = ARR()[k].find(x=>x.id===id);
+  const r = ARRK(k).find(x=>x.id===id);
   openDlg(`עריכת ${titles[k]} · ${r.year}`, fieldsFor(k, r), v => { qUpdate(k, id, clean(v)); changed('עודכן (לא נשמר עדיין)'); });
 }
 function delItem(k, id){
-  const r = ARR()[k].find(x=>x.id===id);
-  if (!confirm(`למחוק את "${r.name}" מ${r.year}? (בשנים האחרות זה לא ישתנה)`)) return;
+  const r = ARRK(k).find(x=>x.id===id);
+  if (!confirm(`למחוק את "${r.name||r.title}" מ${r.year}? (בשנים האחרות זה לא ישתנה)`)) return;
   qDelete(k, id); changed('נמחק (לא נשמר עדיין)');
 }
 async function copyPrev(s, y){
@@ -721,13 +740,24 @@ function renderDistrict(m){
       const g = sumG(A.filter(a=>main.some(s=>s.id===a.supervisor_id)));
       return `<div class="panel pisga-card"><h3>${pg}</h3><div class="pc-stats"><span><b>${main.length}</b> מפקחות</span><span><b>${g}</b> גנים</span>${mzs.length?`<span><b>${mzs.length}</b> מ.צ</span>`:''}</div>
         <div class="chips" style="justify-content:flex-start">${main.map(s=>`<a class="chip light" href="#sup/${s.id}" style="text-decoration:none;color:inherit">${esc(s.name)}${(s.pisga||[]).length>1?' <span class="tag-sen">גם '+esc(s.pisga.filter(x=>x!==pg).join(', '))+'</span>':''}</a>`).join('')}
-        ${mzs.map(s=>`<a class="chip light" href="#sup/${s.id}" style="text-decoration:none;color:#8A4A0B;border-style:dashed">${esc(s.name)} <span class="tag-new">מ.צ</span></a>`).join('')}</div></div>`; }).join('')}</div>
+        ${mzs.map(s=>`<a class="chip light" href="#sup/${s.id}" style="text-decoration:none;color:#8A4A0B;border-style:dashed">${esc(s.name)} <span class="tag-new">מ.צ</span></a>`).join('')}${!main.length && !mzs.length ? '<span class="dash">אין מפקחות משויכות</span>' : ''}</div>
+        <div class="pd-h">פיתוח מקצועי</div>
+        <div class="chips" style="justify-content:flex-start">${st.pdc.filter(c=>c.year===y && c.pisga===pg).map(c=>`<span class="chip light pd">${esc(c.title)}${edBtns('pc',c.id)}</span>`).join('') || '<span class="dash">—</span>'}<button class="add" data-addpd="pc" data-pg="${esc(pg)}">+ השתלמות</button></div></div>`; }).join('')}</div>
     <p style="font-size:12.5px;color:var(--muted);margin:-6px 0 0">מפקחת שמשויכת לשתי פסג״ות נספרת בשתיהן, ולכן סכום הגנים בין הפסג״ות גבוה מסך הגנים במחוז.</p>
+    <h2 class="pg" style="margin-top:26px">תכניות רוחב ייחודיות · ${y}</h2>
+    <div class="progs">${st.pdp.filter(x=>x.year===y).map(x=>`<div class="prog"><span class="prog-ic">${progIcon(x.title)}</span><span>${esc(x.title)}</span>${edBtns('pp',x.id)}</div>`).join('') || '<span class="dash">אין עדיין תכניות לשנה זו</span>'}
+      <button class="add" data-addpd="pp">+ תכנית</button></div>
     <h2 class="pg" style="margin-top:26px">רשויות</h2>
     <div class="panel"><h3>רשויות במחוז (${authRows.length})</h3><div class="scroll">
       <table><tr><th>רשות</th><th>גנים</th><th>מפקחות</th></tr>
       ${authRows.map(([n,v])=>`<tr><td>${esc(n)}</td><td><b>${v.g}</b></td><td>${v.s.map(esc).join(' · ')}</td></tr>`).join('')}</table></div></div>`;
   m.querySelectorAll('.bar[data-id]').forEach(b => b.onclick = () => location.hash='sup/'+b.dataset.id);
+  m.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.addpd) return addPd(b.dataset.addpd, b.dataset);
+    if (b.dataset.act==='edit' && (b.dataset.k==='pc'||b.dataset.k==='pp')) return editItem(b.dataset.k, b.dataset.id);
+    if (b.dataset.act==='del' && (b.dataset.k==='pc'||b.dataset.k==='pp')) return delItem(b.dataset.k, b.dataset.id);
+  };
 }
 
 /* ---------- log ---------- */
