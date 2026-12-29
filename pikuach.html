@@ -401,15 +401,28 @@ dialog input,dialog select{border:1px solid var(--line);border-radius:10px;paddi
   .search{min-width:0;flex:1}
 }
 @media (max-width:560px){ .domains{grid-template-columns:1fr} .slide{padding:16px} .search{order:9;flex-basis:100%} .grow{display:none} }
+@media screen{ .pr-only{display:none!important} }
 @media print{
-  @page{size:A4 landscape;margin:8mm}
-  body{background:#fff}
-  .top,.card-actions,.tabs,.editbar,.add,.ed,.noprint{display:none!important}
-  main{padding:0;max-width:none}
-  .slide{box-shadow:none;padding:0}
-  .ycols{grid-template-columns:repeat(3,1fr)!important;gap:6px}
-  .ycol{padding:6px}
+  @page{size:A4 portrait;margin:10mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff!important}
+  .top,.card-actions,.tabs,.editbar,.add,.ed,.noprint,.aview .ytabs,.aview .legend{display:none!important}
+  main{padding:0!important;max-width:none!important;margin:0!important}
+  .slide,.slide.aview{box-shadow:none!important;padding:0!important;background:#fff!important;border-radius:0!important}
+  .aview .a-head{padding:18px 22px!important;margin:0 0 14px!important;border-radius:20px!important}
+  .aview .a-head h1{font-size:34px!important}
+  .aview .pr-yr{background:#FFE3EC!important;color:#7A2442!important}
+  .aview .yview{display:block!important}
+  .aview .ypanel .a-year{display:block!important;border:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+  .aview .a-year>*{margin:0 0 14px!important}
+  .a-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+  .a-g2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+  .aview .a-auths{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .a-doms{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  .a-box{break-inside:avoid;padding:16px 18px!important}
+  .aview .pr-p2{display:block;break-before:page;page-break-before:always;font-size:20px;color:#12555B;border-bottom:3px solid #12555B;padding:0 0 8px}
+  .a-g3{grid-template-columns:1fr!important;gap:14px!important}
+  .a-item{break-inside:avoid}
 }
 </style>
 </head>
@@ -762,6 +775,7 @@ function yearCol(s, y){
           
           <button class="add" data-add="l" data-dom="${d.k}" data-y='${y}'>+</button></div>`; }).join('')}</div>
     </section>
+    <div class="pr-only pr-p2"><b>${esc(s.name)}</b> · ${y}</div>
     <div class="a-g3">
       <section class="a-box b-stem"><h2>מרחב STEM</h2><div class="a-items">${M.map(item('m', SP_ST)).join('')}${goneItem(gM)}${!M.length&&!gM.length?'<span class="dash">—</span>':''}<button class="add" data-add="m" data-y='${y}'>+ מרחב</button></div></section>
       <section class="a-box b-calls"><h2>קולות קוראים</h2><div class="a-items">${C.map(item('c', CL_ST)).join('')}${goneItem(gC)}${!C.length&&!gC.length?'<span class="dash">—</span>':''}<button class="add" data-add="c" data-y='${y}'>+ קול קורא</button></div></section>
@@ -786,7 +800,7 @@ function renderSup(m){
     </div>
     ${st.editing ? `<div class="editbar">✎ לעריכה, ✕ למחיקה, "+" להוספה בכל שנה. שינויים שעדיין לא נשמרו מסומנים במסגרת כתומה. <button class="link" id="renSup">פרטי המפקחת (שם, פסג״ה ויום הדרכה)</button> · <button class="link" id="delSup" style="color:#B3261E">מחיקת המפקחת</button></div>`:''}
     <div class="slide aview ${st.editing?'editing':''}" id="supBody">
-      <div class="a-head"><div class="a-head-kicker">מפקחת</div><h1>${esc(s.name)}</h1><div class="a-pills">${(s.pisga||[]).map(pg=>`<span class="a-pl p1">פסג״ה ${esc(pg)}</span>`).join('')}${s.mz?`<span class="a-pl p2">מ.צ ${esc(s.mz)}</span>`:''}${s.guide_day?`<span class="a-pl p3">יום הדרכה ${esc(s.guide_day)}</span>`:''}</div></div>
+      <div class="a-head"><div class="a-head-kicker">מפקחת</div><h1>${esc(s.name)}</h1><div class="a-pills">${(s.pisga||[]).map(pg=>`<span class="a-pl p1">פסג״ה ${esc(pg)}</span>`).join('')}${s.mz?`<span class="a-pl p2">מ.צ ${esc(s.mz)}</span>`:''}${s.guide_day?`<span class="a-pl p3">יום הדרכה ${esc(s.guide_day)}</span>`:''}<span class="a-pl pr-only pr-yr">${cy}</span></div></div>
       <div class="yview">
         <div class="ypanel">${yearCol(s, cy)}</div>
         <div class="ytabs" role="tablist">${YEARS.map((y,i)=>`<button class="ytab ${y===cy?'on':''}" role="tab" aria-selected="${y===cy}" data-ytab='${y}'><b>${y}</b>${i===0?'<em>שנה נוכחית</em>':'<em>תכנון</em>'}<span>${tots[i]} גנים</span>${st.pending.some(p=>{const r=[...st.auth,...st.staff,...st.leads,...st.spaces,...st.calls].find(x=>x.id===p.id); return p.sid===s.id && r && r.year===y;})?'<i class="ytab-pend">✎</i>':''}</button>`).join('')}</div>
