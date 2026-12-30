@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798621334">
+<meta name="app-version" content="1798621608">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -65,6 +65,8 @@ a{color:var(--ink)}
 .strat svg{width:44px;height:44px;stroke:#fff}.strat b{font-size:26px;font-weight:600}.strat span{font-size:16px;opacity:.95}
 .strat i{font-style:normal;margin-top:6px;background:#fff;color:#7a5236;border-radius:999px;padding:6px 18px;font-weight:600}
 .strat.empty{background:color-mix(in srgb,var(--bg) 60%,var(--card));color:var(--mute)!important;box-shadow:none;border:2px dashed color-mix(in srgb,var(--ink) 20%,transparent);cursor:default}.strat.empty svg{stroke:var(--mute)}.strat.empty:hover{transform:none}
+.backbtn{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:8px 18px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(60,40,30,.08)}
+.backbtn:hover{background:var(--yel)}
 </style>
 </head>
 <body>
@@ -499,7 +501,7 @@ function groupsBlock(){
 }
 function groupPage(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
- return `<div class="hd"><div><a href="#main" class="small">→ לדף הבית</a><h1 style="margin-top:8px">${G.n}</h1><p>לחיצה על שם פותחת את החומרים, המהלכים והמשימות שלה</p></div></div>
+ return `<div class="hd"><div><h1 style="margin-top:4px">${G.n}</h1><p>לחיצה על שם פותחת את החומרים, המהלכים והמשימות שלה</p></div></div>
  <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;height:100%">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(mv,'מהלך אחד','מהלכים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
  ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span><span class="muted small">${shared.length}</span></div>${matList(shared,null,'int')}</section>`:''}`;
 }
@@ -564,7 +566,7 @@ function personPage(id){
  <div class="grid g2"><div><h3 style="font-size:16px;margin-bottom:4px">חומרים וכלים</h3>${matList(S.mats.filter(m=>m.project_id===cur.x.id),id,null,cur.x.id)}</div><div>${stratBox(cur.x,id,pEd)}</div></div>`:`<h3 style="font-size:16px;margin-bottom:4px">חומרים שאינם שייכים לפרויקט מסוים</h3>${matList(mats,id,null)}`}</section>`:'';
  const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
- return `<div class="hd"><div><a href="${back[0]}" class="small">→ ${back[1]}</a><div class="ph" style="margin-top:10px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div></div>
+ return `<div class="hd"><div><div class="ph" style="margin-top:4px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div></div>
  ${projH}${impactBlock(id)}<div class="grid g2">
   ${projs.length?'':`<section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>`}
   <section class="card"><div class="sec"><span class="tape m">מהלכים שהיא משתתפת בהם</span>${mgr()?`<button class="lnk" data-mlink="${id}">שיוך למהלכים</button>`:`<span class="muted small">${own.length+part.length}</span>`}</div>
@@ -803,7 +805,7 @@ function team(){
 const V={main:home,moves,plans,calendar,regions,library,team};
 function render(){
  if($('gApp').classList.contains('hidden'))return;
- nav();const rt=route();$('view').innerHTML=rt.startsWith('grp-')?groupPage(rt.slice(4)):rt.startsWith('p-')?personPage(rt.slice(2)):V[rt]();
+ nav();const rt=route();$('view').innerHTML=(rt!=='main'?`<button class="backbtn" data-goback aria-label="חזרה לעמוד הקודם">→ חזרה</button>`:'')+(rt.startsWith('grp-')?groupPage(rt.slice(4)):rt.startsWith('p-')?personPage(rt.slice(2)):V[rt]());
  if(ui.open){const[k,id]=ui.open;$('panel').innerHTML=k==='mv'?moveSheet(id):k==='ev'?evSheet(id):k==='more'?moreSheet():k==='mem'?memSheet(id):k==='plink'||k==='mlink'||k==='tlink'?linkSheet(k,id):k==='mat'?matSheet(id):taskSheet(id)}
 }
 function moreSheet(){
@@ -815,7 +817,8 @@ function closeS(){ui.open=null;$('sheet').classList.remove('open')}
 const curMove=()=>S.moves.find(m=>m.id===ui.open?.[1]);
 const curEv=()=>S.meetings.find(m=>m.id===ui.open?.[1]);
 
-addEventListener('hashchange',()=>{closeS();render();scrollTo(0,0)});
+let prevHash=location.hash||'#main';ui.hist=[];
+addEventListener('hashchange',()=>{if(!ui.goingBack&&prevHash!==location.hash)ui.hist.push(prevHash);ui.goingBack=false;prevHash=location.hash;closeS();render();scrollTo(0,0)});
 document.addEventListener('change',e=>{
  const t=e.target,x=curMove();
  if(t.id==='mv_status')upd('mh_moves',x,{status:t.value});
@@ -836,12 +839,13 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-iedit],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-iedit],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
  if(d.editmat)return openS('mat',d.editmat);
+ if(d.goback!=null){let h=ui.hist.pop();if(!h||h===location.hash){const rt=route();h=rt.startsWith('p-')?(()=>{const p=pid(rt.slice(2));return p&&p.kind!=='coord'?'#grp-'+p.kind:'#main'})():'#main'}ui.goingBack=true;location.hash=h;return}
  if(d.planurl){const p=S.projects.find(x=>x.id===d.planurl);const v=prompt('הדביקי את הקישור לתכנית האסטרטגית (ריק = הסרה):',p.plan_url||'');if(v===null)return;const u=v.trim()||null;if(u&&!/^https?:\/\//.test(u)){toast('הקישור צריך להתחיל ב-https://');return}const o=p.plan_url;p.plan_url=u;render();const{error}=await sb.from('mh_projects').update({plan_url:u}).eq('id',p.id);if(error){p.plan_url=o;render();toast('לא נשמר: '+error.message)}return}
  if(d.goplanid){const[m,pl]=d.goplanid.split('|');ui.plan=m;ui.psel=ui.psel||{};ui.psel[m]=pl;location.hash='plans';return}
  if(d.addproj){const t=(prompt('שם הלשונית החדשה:')||'').trim();if(!t)return;const n=S.projects.filter(x=>x.member_id===d.addproj);const r=await ins('mh_projects',{member_id:d.addproj,title:t,sort:Math.max(0,...n.map(x=>x.sort||0))+1});if(r){S.projects.push(r);ui.ptab=ui.ptab||{};ui.ptab[d.addproj]=r.id;render()}return}
