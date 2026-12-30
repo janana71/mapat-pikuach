@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798627823">
+<meta name="app-version" content="1798633773">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,6 +86,9 @@ a{color:var(--ink)}
 .pli i{width:18px;height:18px;border-radius:6px}.pli b{font-size:22px}.pli small{color:var(--mute);text-align:left}
 .pies{display:grid;gap:16px}
 .dtiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important}.dnum{font-size:40px;line-height:1}
+.mtile>button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;width:100%;min-height:110px;height:100%;box-sizing:border-box;padding:22px 14px 16px;color:var(--ink);background:none;border:0;font:inherit;cursor:pointer;border-radius:20px}
+.mtile>button svg{width:30px;height:30px}.mtile>button span{font-size:16px;font-weight:600}
+.mtile.dsel{box-shadow:0 0 0 3px var(--ink) inset,0 8px 18px rgba(60,40,30,.12)}
 </style>
 </head>
 <body>
@@ -627,11 +630,12 @@ function leadsPie(){
  const spaces=group(sp,x=>x.status).map(x=>({...x,c:SPC[x.d]||x.c}));
  const callsG=group(calls,x=>/STEM/i.test(x.name||'')?'STEM':x.name);
  const tot=a=>a.reduce((t,x)=>t+x.n,0);
- const T=[['מובילות תחום',tot(leads),'m_users','pikuach.html#district','#fbe7ed'],['מרחבים מקדמי STEM',sp.length,'m_flask','https://tech-center-guide.vercel.app/','#dceaf7'],['קולות קוראים',calls.length,'m_clip','https://stem-hub.janana71.workers.dev/','#fdecc0']];
- return head+`<div class="lib mgrid dtiles">${T.map(([l,n,ic,u,c])=>`<div class="mtile" style="--mt:${c}"><a href="${u}" ${u.startsWith('http')?'target="_blank" rel="noopener"':''}>${svg(ic)}<b class="dnum">${n}</b><span>${l}</span></a></div>`).join('')}</div>
- <div class="pies">${donut('מובילות תחום לפי תחום',leads,'מובילות')}
-  ${donut('מרחבים מקדמי STEM לפי סטטוס',spaces,'מרחבים',`${sum(sp,'gardens').toLocaleString('he-IL')} גנים במרחבים`)}
-  ${donut('קולות קוראים לפי תכנית',callsG,'קולות קוראים',`${sum(calls,'gardens').toLocaleString('he-IL')} גנים · ${calls.filter(c=>c.status==='אושר').length} אושרו`)}</div>`;
+ const T=[['leads','מובילות תחום',tot(leads),'m_users','#fbe7ed',()=>donut('מובילות תחום לפי תחום',leads,'מובילות')],
+  ['spaces','מרחבים מקדמי STEM',sp.length,'m_flask','#dceaf7',()=>donut('מרחבים מקדמי STEM לפי סטטוס',spaces,'מרחבים',`${sum(sp,'gardens').toLocaleString('he-IL')} גנים במרחבים`)],
+  ['calls','קולות קוראים',calls.length,'m_clip','#fdecc0',()=>donut('קולות קוראים לפי תכנית',callsG,'קולות קוראים',`${sum(calls,'gardens').toLocaleString('he-IL')} גנים · ${calls.filter(c=>c.status==='אושר').length} אושרו`)]];
+ const sel=T.find(t=>t[0]===ui.dsel)||T[0];
+ return head+`<div class="lib mgrid dtiles" role="tablist">${T.map(([k,l,n,ic,c])=>`<div class="mtile ${k===sel[0]?'dsel':''}" style="--mt:${c}"><button role="tab" aria-selected="${k===sel[0]}" data-dsel="${k}">${svg(ic)}<b class="dnum">${n}</b><span>${l}</span></button></div>`).join('')}</div>
+ <div class="pies">${sel[5]()}</div>`;
 }
 function personPage(id){
  const p=pid(id),own=S.moves.filter(x=>x.owner_id===id),part=S.moves.filter(x=>(x.partners||[]).includes(id));
@@ -912,12 +916,13 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-medit],[data-addimp],[data-delimp],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-dsel],[data-medit],[data-addimp],[data-delimp],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
  if(d.editmat)return openS('mat',d.editmat);
+ if(d.dsel){ui.dsel=d.dsel;render();return}
  if(d.goback!=null){let h=ui.hist.pop();if(!h||h===location.hash){const rt=route();h=rt.startsWith('p-')?(()=>{const p=pid(rt.slice(2));return p&&p.kind!=='coord'?'#grp-ins':'#main'})():'#main'}ui.goingBack=true;location.hash=h;return}
  if(d.planurl){const p=S.projects.find(x=>x.id===d.planurl);const v=prompt('הדביקי את הקישור לתכנית האסטרטגית (ריק = הסרה):',p.plan_url||'');if(v===null)return;const u=v.trim()||null;if(u&&!/^https?:\/\//.test(u)){toast('הקישור צריך להתחיל ב-https://');return}const o=p.plan_url;p.plan_url=u;render();const{error}=await sb.from('mh_projects').update({plan_url:u}).eq('id',p.id);if(error){p.plan_url=o;render();toast('לא נשמר: '+error.message)}return}
  if(d.goplanid){const[m,pl]=d.goplanid.split('|');ui.plan=m;ui.psel=ui.psel||{};ui.psel[m]=pl;location.hash='plans';return}
