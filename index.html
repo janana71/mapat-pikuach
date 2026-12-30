@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798622511">
+<meta name="app-version" content="1798623287">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -582,7 +582,7 @@ function personPage(id){
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
  return `<div class="hd"><div><div class="ph" style="margin-top:4px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div>${mgr()||id===ui.me||canMat(id,null)?editBtn():''}</div>
  ${projH}${impactBlock(id)}<div class="grid g2">
-  ${projs.length?'':`<section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>`}
+  ${showT?'':`<section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>`}
   <section class="card"><div class="sec"><span class="tape l">${projs.length?'משימות נוספות בתוכנית':'תוכנית העבודה שלה'}</span>${seePlan(id)?`<button class="lnk" data-goplan="${id}">לתוכנית המלאה</button>`:''}</div>
    ${seePlan(id)?`<div class="list">${tk.slice(0,6).map(tkRow).join('')||'<p class="muted small">אין משימות נוספות.</p>'}</div>`:'<p class="muted small">תוכנית העבודה גלויה לה, למתכללות ולמפקחת המתאמת.</p>'}</section>
  </div>`;
