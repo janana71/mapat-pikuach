@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798626944">
+<meta name="app-version" content="1798627360">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -71,8 +71,8 @@ a{color:var(--ink)}
 .mgrid>p{grid-column:1/-1}
 .mtile{position:relative;border-radius:20px;background:var(--mt);transition:transform .15s,box-shadow .15s}
 .mtile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(60,40,30,.12)}
-.mtile>a{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:10px;min-height:120px;height:100%;box-sizing:border-box;padding:34px 14px 14px!important;color:var(--ink)!important;text-decoration:none;border:0!important}
-.mtile>a svg{width:30px;height:30px}.mtile>a span{flex:1;display:flex;align-items:center;font-size:16px;font-weight:600;line-height:1.35}
+.mtile>a{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:110px;height:100%;box-sizing:border-box;padding:34px 14px 14px!important;color:var(--ink)!important;text-decoration:none;border:0!important}
+.mtile>a svg{width:30px;height:30px}.mtile>a span{display:flex;align-items:center;font-size:16px;font-weight:600;line-height:1.35}
 .mtile>a i{font-style:normal;font-size:13px;font-weight:600;background:rgba(255,255,255,.7);border-radius:999px;padding:3px 12px}
 .mtools{position:absolute;top:8px;left:8px;display:flex;gap:2px;opacity:.55;transition:opacity .15s}.mtile:hover .mtools,.mtools:focus-within{opacity:1}
 .mtools .rm{min-width:32px;min-height:32px;background:rgba(255,255,255,.75);border-radius:50%}
@@ -505,7 +505,7 @@ const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
 const MICO=[[/אסטרטג/,'m_target'],[/גיל הרך/,'sprout'],[/MTSS|מודל/i,'m_layers'],[/נתונ|ניתוח|דשבורד|סטטוס|מצבת|עוגן/,'m_chart'],[/עלון|מידעון|ידיעון/,'m_news'],[/מאגר|ספרי|מאמר|חומרי הוראה/,'m_book'],[/הכשר|פיתוח מקצועי|השתלמ|קורס|למידה|ארגון הלמידה/,'m_cap'],[/מבנה ארגוני/,'m_network'],[/^אתר|פלטפורמ|hub/i,'m_globe'],[/רכזות|צוות|קהילה|מפקחות|גננות|חונכת|קליטה|עולים/,'m_users'],[/שאלון|טופס|טפסים|קול קורא/,'m_clip'],[/מצגת/,'m_pres'],[/תכנית עבודה|תוכנית עבודה|סדירוי|לוח|יומן/,'m_cal'],[/סיור|ביקור|יריד|יום עיון/,'m_pin'],[/בריאות|אלרג|מחלות|רפוא|בריא/,'m_heart'],[/הנחיות|נהלים|חוזר|עקרונות/,'m_doc'],[/סרטון|וידאו|video/i,'m_video'],[/STEM|מדע/i,'m_flask'],[/בינה|AI\b/i,'m_spark'],[/עשייה|תכנית|תוכנית/,'m_target']];
 const mIcon=m=>{const t=m.title||'',u=m.url||'';for(const[r,k]of MICO)if(r.test(t))return k;if(/אסטרטג/.test(m.section||''))return 'm_target';if(/spreadsheets/.test(u))return 'm_table';if(/presentation/.test(u))return 'm_pres';if(/drive\/.*folders/.test(u))return 'lib';if(/canva/.test(u))return 'm_palette';if(/docs\.google\.com\/document/.test(u))return 'm_doc';return 'm_link'};
 const editBtn=()=>`<button class="btn medit ${ui.medit?'on':''}" data-medit aria-pressed="${!!ui.medit}">${ui.medit?'✓ סיום עריכה':'✎ מצב עריכה'}</button>`;
-const mTile=(m,i)=>`<div class="mtile" style="--mt:${['#cdeee0','#fbdcd3','#dceaf7','#ece2f7','#fdecc0'][i%5]}"><a href="${esc(m.url)}" target="_blank" rel="noopener">${svg(mIcon(m))}<span>${esc(m.title)}</span><i aria-hidden="true">פתיחה ↖</i></a>${ui.medit&&canMat(m.member_id,m.grp)?`<div class="mtools"><button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button></div>`:''}</div>`;
+const mTile=(m,i)=>`<div class="mtile" style="--mt:${['#cdeee0','#fbdcd3','#dceaf7','#ece2f7','#fdecc0'][i%5]}"><a href="${esc(m.url)}" target="_blank" rel="noopener">${svg(mIcon(m))}<span>${esc(m.title)}</span></a>${ui.medit&&canMat(m.member_id,m.grp)?`<div class="mtools"><button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button></div>`:''}</div>`;
 const matGrid=a=>`<div class="lib mgrid">${a.map(mTile).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>`;
 const matList=(arr,mid,grp,proj)=>`${(()=>{if(!arr.some(m=>m.section))return matGrid(arr);const secs=[];arr.forEach(m=>{const k=m.section||'';let g=secs.find(x=>x.k===k);if(!g){g={k,a:[]};secs.push(g)}g.a.push(m)});secs.sort((a,b)=>(a.k===''?1:0)-(b.k===''?1:0));return secs.map((g,n)=>`${g.k?`<span class="tape ${['m','','l','p'][n%4]}" style="display:inline-block;margin:${n?'14px':'2px'} 0 10px">${esc(g.k)}</span>`:(n?'<div style="height:14px"></div>':'')}${matGrid(g.a)}`).join('')})()}
  ${ui.medit&&canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" data-proj="${proj||''}" style="flex-wrap:wrap"><input name="t" placeholder="שם החומר" aria-label="שם החומר" required><input name="u" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
@@ -598,8 +598,8 @@ function districtImpact(){
 function stratBox(x,mid,ed){
  const ip=S.plans.find(q=>q.project_id===x.id);
  const edB=ed&&ui.medit?`<button class="lnk" data-planurl="${x.id}" style="display:block;margin:8px auto 0">${x.plan_url?'שינוי הקישור':'הוספת קישור לתכנית האסטרטגית'}</button>`:'';
- if(x.plan_url)return `<a class="strat" href="${esc(x.plan_url)}" target="_blank" rel="noopener">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(x.title)}</span><i aria-hidden="true">פתיחה ↖</i></a>${edB}`;
- if(ip)return `<button class="strat" data-goplanid="${mid}|${ip.id}">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(ip.title||x.title)}</span><i aria-hidden="true">פתיחה ←</i></button>${edB}`;
+ if(x.plan_url)return `<a class="strat" href="${esc(x.plan_url)}" target="_blank" rel="noopener">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(x.title)}</span></a>${edB}`;
+ if(ip)return `<button class="strat" data-goplanid="${mid}|${ip.id}">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(ip.title||x.title)}</span></button>${edB}`;
  return `<div class="strat empty">${svg('plans')}<b>תכנית אסטרטגית</b><span>עוד לא צורף קישור</span></div>${edB}`;
 }
 function leadsPie(){
