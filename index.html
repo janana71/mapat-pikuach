@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798623876">
+<meta name="app-version" content="1798624129">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -78,6 +78,9 @@ a{color:var(--ink)}
 .mtools .rm{min-width:32px;min-height:32px;background:rgba(255,255,255,.75);border-radius:50%}
 @media (hover:none){.mtools{opacity:1}}
 .medit{white-space:nowrap;align-self:flex-start;background:var(--pri2);color:#3b2a24}.medit.on{background:#1f9a4e;color:#fff}
+.avi{display:inline-grid;place-items:center}.avi svg{width:55%;height:55%}
+.gband{margin:-20px -20px 4px;width:calc(100% + 40px);height:58px;display:flex;align-items:center;padding:0 20px;box-sizing:border-box;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.gband svg{width:28px;height:28px;stroke:#fff;stroke-width:2}
 </style>
 </head>
 <body>
@@ -390,7 +393,11 @@ const seePlan=p=>ui.kind!=='ins'||p===ui.me;
 const canMeet=()=>['admin','coord','int'].includes(ui.kind);
 const prog=m=>{const a=m.milestones||[];return a.length?Math.round(a.filter(x=>x.ok).length/a.length*100):0};
 const initials=n=>String(n||'?').replace(/^(מדריכת|רכזת) /,'').split(' ').map(w=>w[0]).slice(0,2).join('');
-const av=(p,sz)=>p?`<span class="av" style="background:${p.c}${sz?`;width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;border:0`:''}">${esc(initials(p.person_name||p.name))}</span>`:'';
+const DOMI=[[/בריאות/,'m_heart'],[/STEM/i,'m_flask'],[/מדעים/,'m_flask'],[/ייעוץ/,'m_users'],[/צומחים|שפה/,'m_book'],[/עולים|הדרך/,'m_globe'],[/התמחות/,'m_cap'],[/צומ"?ת|צומ״ת/,'m_layers'],[/הכלה/,'m_users'],[/מוכש/,'m_clip'],[/קיימות/,'sprout']];
+const DCOL={m_heart:'#e07a6a',m_flask:'#4f8fd6',m_users:'#9a7bc8',m_book:'#d8577a',m_globe:'#e39a2f',m_cap:'#3aa67a',m_layers:'#178a8a',m_clip:'#8e5cc4',sprout:'#5aa84f',m_network:'#c4885a',compass:'#cba280'};
+const domIc=p=>{if(!p)return 'users';if(p.kind==='coord')return 'compass';if(p.kind==='int')return 'm_network';const t=(p.domain||'')+' '+(p.name||'');for(const[r,k]of DOMI)if(r.test(t))return k;return 'sprout'};
+const av=(p,sz)=>p?`<span class="av avi" style="background:${p.c}${sz?`;width:${sz}px;height:${sz}px;border:0`:''}" aria-hidden="true">${svg(domIc(p))}</span>`:'';
+const avOld=(p,sz)=>p?`<span class="av" style="background:${p.c}${sz?`;width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px;border:0`:''}">${esc(initials(p.person_name||p.name))}</span>`:'';
 const stb=s=>`<span class="st ${s}">${ST[s]}</span>`;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
 
@@ -539,7 +546,7 @@ function groupPage(g){
 }
 function groupSec(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
- return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;height:100%">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
+ return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;align-content:start;height:100%;overflow:hidden"><span class="gband" style="background:${DCOL[domIc(p)]||'#cba280'}" aria-hidden="true">${svg(domIc(p))}</span><b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
  ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span>${canMat(null,'int')?editBtn():`<span class="muted small">${shared.length}</span>`}</div>${matList(shared,null,'int')}</section>`:''}`;
 }
 const NEXTY='תשפ"ח',YRS=['תשפ"ו',YEAR,NEXTY];
