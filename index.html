@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798625436">
+<meta name="app-version" content="1798626944">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -81,6 +81,9 @@ a{color:var(--ink)}
 .avi{display:inline-grid;place-items:center}.avi svg{width:55%;height:55%}
 .gband{margin:-20px -20px 4px;width:calc(100% + 40px);height:58px;display:flex;align-items:center;padding:0 20px;box-sizing:border-box;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .gband svg{width:28px;height:28px;stroke:#fff;stroke-width:2}
+.pie{display:flex;align-items:center;gap:36px;flex-wrap:wrap;justify-content:center}.pie svg{width:240px;height:240px;flex:none}
+.plg{display:grid;gap:10px;min-width:260px}.pli{display:grid;grid-template-columns:18px 1fr auto 48px;align-items:center;gap:10px;font-size:17px}
+.pli i{width:18px;height:18px;border-radius:6px}.pli b{font-size:22px}.pli small{color:var(--mute);text-align:left}
 </style>
 </head>
 <body>
@@ -437,7 +440,7 @@ async function loadReg(){
  const[s,a,l,sp,sf]=await Promise.all([q('pk_supervisors'),q('pk_authorities'),q('pk_leads'),q('pk_stem_spaces'),q('pk_staff')]);
  if([s,a,l,sp,sf].some(r=>r.error)){S.reg={no:true};return}
  S.reg={sups:s.data,auth:a.data.filter(x=>x.year===YEAR),leads:l.data.filter(x=>x.year===YEAR),spaces:sp.data.filter(x=>x.year===YEAR),staff:sf.data.filter(x=>x.year===YEAR)};
- if(['regions','main'].includes(route()))render();
+ if(['regions','main'].includes(route())||route().startsWith('p-'))render();
 }
 async function upd(tbl,row,patch){
  Object.assign(row,patch);render();
@@ -599,6 +602,20 @@ function stratBox(x,mid,ed){
  if(ip)return `<button class="strat" data-goplanid="${mid}|${ip.id}">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(ip.title||x.title)}</span><i aria-hidden="true">פתיחה ←</i></button>${edB}`;
  return `<div class="strat empty">${svg('plans')}<b>תכנית אסטרטגית</b><span>עוד לא צורף קישור</span></div>${edB}`;
 }
+function leadsPie(){
+ const R=S.reg;
+ const head=`<div class="sec" style="margin-top:22px"><span class="tape" style="background:#dceaf7">נתונים</span></div>`;
+ if(!R)return head+'<section class="card"><p class="muted" style="margin:0">טוענת נתונים…</p></section>';
+ if(R.no)return head+'<section class="card"><p class="muted" style="margin:0">הנתונים מגיעים ממפת הפיקוח, ואין כרגע הרשאה אליה.</p></section>';
+ const DOM=[['שפה','#d8577a'],['עולים ודרך חדשה','#e39a2f'],['הכלה','#9a7bc8'],['קידום בריאות','#e07a6a'],['STEM','#4f8fd6']];
+ const rows=DOM.map(([d,c])=>({d,c,n:R.leads.filter(l=>l.domain===d).length})),tot=rows.reduce((a,r)=>a+r.n,0);
+ const r=80,C=2*Math.PI*r;let acc=0;
+ const segs=tot?rows.filter(x=>x.n).map(x=>{const len=x.n/tot*C,o=`<circle cx="110" cy="110" r="${r}" fill="none" stroke="${x.c}" stroke-width="44" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc}" transform="rotate(-90 110 110)"><title>${x.d}: ${x.n}</title></circle>`;acc+=len;return o}).join(''):'';
+ return head+`<section class="card"><h3 style="margin:0 0 14px;font-size:18px">מובילות תחום לפי תחום · ${YEAR}</h3><div class="pie">
+  <svg viewBox="0 0 220 220" role="img" aria-label="התפלגות ${tot} מובילות תחום לפי תחום"><circle cx="110" cy="110" r="${r}" fill="none" stroke="#efe5de" stroke-width="44"/>${segs}<text x="110" y="108" text-anchor="middle" font-size="40" font-weight="700" fill="#3b2a24">${tot}</text><text x="110" y="134" text-anchor="middle" font-size="15" fill="#86675d">מובילות</text></svg>
+  <div class="plg">${rows.map(x=>`<div class="pli"><i style="background:${x.c}"></i><span>${x.d}</span><b>${x.n}</b><small>${tot?Math.round(x.n/tot*100):0}%</small></div>`).join('')}</div></div>
+  <p class="small muted" style="margin:10px 0 0">מתוך מפת הפיקוח · מתעדכן אוטומטית</p></section>`;
+}
 function personPage(id){
  const p=pid(id),own=S.moves.filter(x=>x.owner_id===id),part=S.moves.filter(x=>(x.partners||[]).includes(id));
  const projs=S.projects.filter(x=>x.member_id===id);
@@ -618,7 +635,7 @@ function personPage(id){
   ${showT?'':`<section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>`}
   <section class="card"><div class="sec"><span class="tape l">${projs.length?'משימות נוספות בתוכנית':'תוכנית העבודה שלה'}</span>${seePlan(id)?`<button class="lnk" data-goplan="${id}">לתוכנית המלאה</button>`:''}</div>
    ${seePlan(id)?`<div class="list">${tk.slice(0,6).map(tkRow).join('')||'<p class="muted small">אין משימות נוספות.</p>'}</div>`:'<p class="muted small">תוכנית העבודה גלויה לה, למתכללות ולמפקחת המתאמת.</p>'}</section>
- </div>`;
+ </div>${p.kind==='coord'?leadsPie():''}`;
 }
 function moves(){
  const list=S.moves.filter(x=>ui.ax==='all'||x.axis===ui.ax);
