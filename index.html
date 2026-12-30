@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798623287">
+<meta name="app-version" content="1798623575">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -572,16 +572,17 @@ function personPage(id){
  const projs=S.projects.filter(x=>x.member_id===id);
  const tk=S.tasks.filter(t=>t.person_id===id&&!t.project_id),mats=S.mats.filter(m=>m.member_id===id&&!m.project_id);
  const tkRow=t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><span>${esc(t.title)}</span>${stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`;
- const pEd=mgr()||id===ui.me,showT=projs.length||pEd;projs.sort((a,b)=>(a.sort||0)-(b.sort||0));
- const tabs=showT?[...projs.map(x=>({k:x.id,t:x.title,x})),{k:'_gen',t:'חומרים כלליים'}]:[];
+ const hasImp=S.tracks.some(t=>t.member_id===id)||S.impact.some(x=>x.member_id===id);
+ const pEd=mgr()||id===ui.me,showT=projs.length||pEd||hasImp;projs.sort((a,b)=>(a.sort||0)-(b.sort||0));
+ const tabs=showT?[...projs.map(x=>({k:x.id,t:x.title,x})),...(hasImp?[{k:'_imp',t:'מהלכים אסטרטגיים',imp:1}]:[]),{k:'_gen',t:'חומרים כלליים'}]:[];
  ui.ptab=ui.ptab||{};const cur=tabs.find(t=>t.k===ui.ptab[id])||tabs[0];
- const projH=showT?`<div class="ptabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" class="ptab ${t===cur?'on':''}" data-ptab="${id}|${t.k}" style="--pc:${t.x?['#cdeee0','#fbdcd3','#dceaf7','#ece2f7'][i%4]:'#fdecc0'}">${esc(t.t)}<small>${t.x?S.mats.filter(m=>m.project_id===t.x.id).length:mats.length}</small></button>`).join('')}${pEd&&ui.medit?`<button class="ptab" data-addproj="${id}" style="--pc:#ffffff;background:none;border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);color:var(--mute)" title="הוספת לשונית">+ לשונית</button>`:''}</div>
- <section class="card ptbody" style="margin-bottom:16px">${cur.x&&pEd&&ui.medit?`<div class="row" style="justify-content:flex-end;gap:14px;margin:-4px 0 6px"><button class="lnk" data-renproj="${cur.x.id}">שינוי שם הלשונית</button><button class="lnk" data-delproj="${cur.x.id}" style="color:var(--risk)">מחיקת הלשונית</button></div>`:''}${cur.x?`${cur.x.description?`<p class="muted" style="margin:0 0 10px">${esc(cur.x.description)}</p>`:''}
- <div class="grid g2"><div><h3 style="font-size:16px;margin-bottom:4px">חומרים וכלים</h3>${matList(S.mats.filter(m=>m.project_id===cur.x.id),id,null,cur.x.id)}</div><div>${stratBox(cur.x,id,pEd)}</div></div>`:`<h3 style="font-size:16px;margin-bottom:4px">חומרים שאינם שייכים לפרויקט מסוים</h3>${matList(mats,id,null)}`}</section>`:'';
+ const projH=showT?`<div class="ptabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" class="ptab ${t===cur?'on':''}" data-ptab="${id}|${t.k}" style="--pc:${t.imp?'#d6ecdc':t.x?['#cdeee0','#fbdcd3','#dceaf7','#ece2f7'][i%4]:'#fdecc0'}">${esc(t.t)}${t.imp?'':`<small>${t.x?S.mats.filter(m=>m.project_id===t.x.id).length:mats.length}</small>`}</button>`).join('')}${pEd&&ui.medit?`<button class="ptab" data-addproj="${id}" style="--pc:#ffffff;background:none;border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);color:var(--mute)" title="הוספת לשונית">+ לשונית</button>${hasImp?'':`<button class="ptab" data-addimp="${id}" style="--pc:#ffffff;background:none;border:2px dashed #1f9a4e;color:#1f7a3f" title="הוספת לשונית מהלכים אסטרטגיים">+ מהלכים אסטרטגיים</button>`}`:''}</div>
+ ${cur.imp?`${pEd&&ui.medit?`<div class="row" style="justify-content:flex-end;margin:0 0 6px"><button class="lnk" data-delimp="${id}" style="color:var(--risk)">מחיקת לשונית המהלכים האסטרטגיים</button></div>`:''}${impactBlock(id)}`:`<section class="card ptbody" style="margin-bottom:16px">${cur.x&&pEd&&ui.medit?`<div class="row" style="justify-content:flex-end;gap:14px;margin:-4px 0 6px"><button class="lnk" data-renproj="${cur.x.id}">שינוי שם הלשונית</button><button class="lnk" data-delproj="${cur.x.id}" style="color:var(--risk)">מחיקת הלשונית</button></div>`:''}${cur.x?`${cur.x.description?`<p class="muted" style="margin:0 0 10px">${esc(cur.x.description)}</p>`:''}
+ <div class="grid g2"><div><h3 style="font-size:16px;margin-bottom:4px">חומרים וכלים</h3>${matList(S.mats.filter(m=>m.project_id===cur.x.id),id,null,cur.x.id)}</div><div>${stratBox(cur.x,id,pEd)}</div></div>`:`<h3 style="font-size:16px;margin-bottom:4px">חומרים שאינם שייכים לפרויקט מסוים</h3>${matList(mats,id,null)}`}</section>`}`:'';
  const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
  return `<div class="hd"><div><div class="ph" style="margin-top:4px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div>${mgr()||id===ui.me||canMat(id,null)?editBtn():''}</div>
- ${projH}${impactBlock(id)}<div class="grid g2">
+ ${projH}<div class="grid g2">
   ${showT?'':`<section class="card"><div class="sec"><span class="tape">החומרים שלה</span><span class="muted small">${mats.length}</span></div>${matList(mats,id,null)}</section>`}
   <section class="card"><div class="sec"><span class="tape l">${projs.length?'משימות נוספות בתוכנית':'תוכנית העבודה שלה'}</span>${seePlan(id)?`<button class="lnk" data-goplan="${id}">לתוכנית המלאה</button>`:''}</div>
    ${seePlan(id)?`<div class="list">${tk.slice(0,6).map(tkRow).join('')||'<p class="muted small">אין משימות נוספות.</p>'}</div>`:'<p class="muted small">תוכנית העבודה גלויה לה, למתכללות ולמפקחת המתאמת.</p>'}</section>
@@ -850,7 +851,7 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-medit],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-medit],[data-addimp],[data-delimp],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
@@ -866,6 +867,11 @@ document.addEventListener('click',async e=>{
   if(a.error||b.error){toast('לא נמחק: '+(a.error||b.error).message);return}
   S.mats.forEach(m=>{if(m.project_id===p.id)m.project_id=null});S.tasks.forEach(t=>{if(t.project_id===p.id)t.project_id=null});
   if(await del('mh_projects',p.id)){S.projects=S.projects.filter(x=>x.id!==p.id);render()}return}
+ if(d.addimp){const{error}=await sb.from('mh_impact').insert({member_id:d.addimp,title:'מהלכים אסטרטגיים'});if(error){toast('לא נוסף: '+error.message);return}S.impact.push({member_id:d.addimp,title:'מהלכים אסטרטגיים',links:[]});ui.ptab=ui.ptab||{};ui.ptab[d.addimp]='_imp';render();return}
+ if(d.delimp){const n=S.tracks.filter(t=>t.member_id===d.delimp).length;if(!confirm('למחוק את לשונית המהלכים האסטרטגיים'+(n?` ואת ${n} המסלולים שבה`:'')+'? אי אפשר לבטל.'))return;
+  const a=await sb.from('mh_tracks').delete().eq('member_id',d.delimp),b=await sb.from('mh_impact').delete().eq('member_id',d.delimp);
+  if(a.error||b.error){toast('לא נמחק: '+(a.error||b.error).message);return}
+  S.tracks=S.tracks.filter(t=>t.member_id!==d.delimp);S.impact=S.impact.filter(x=>x.member_id!==d.delimp);ui.ptab[d.delimp]=null;render();return}
  if(d.medit!=null){ui.medit=!ui.medit;render();return}
  if(d.addtr){const n=S.tracks.filter(x=>x.member_id===d.addtr).length;const r=await ins('mh_tracks',{member_id:d.addtr,title:'מסלול חדש',color:Object.keys(TCOL)[n%6],sort:n+1});if(r){S.tracks.push(r);render()}return}
  if(d.deltr){if(!confirm('למחוק את המסלול?'))return;if(await del('mh_tracks',d.deltr)){S.tracks=S.tracks.filter(x=>x.id!==d.deltr);render()}return}
