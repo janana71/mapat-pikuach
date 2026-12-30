@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798623575">
+<meta name="app-version" content="1798623876">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -340,6 +340,27 @@ const fd=d=>d?`${+d.slice(8,10)} ${MON[+d.slice(5,7)-1]}`:'';
 const $=id=>document.getElementById(id);
 
 const I={
+m_target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+m_layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m2 12 9.17 4.17a2 2 0 0 0 1.66 0L22 12"/><path d="m2 17 9.17 4.17a2 2 0 0 0 1.66 0L22 17"/>',
+m_chart:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+m_news:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
+m_book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
+m_cap:'<path d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+m_users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+m_network:'<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
+m_globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+m_clip:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+m_pres:'<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+m_cal:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>',
+m_pin:'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+m_heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+m_doc:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+m_video:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+m_table:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>',
+m_palette:'<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+m_flask:'<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+m_spark:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+m_link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
 home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 moves:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
 plans:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
@@ -471,8 +492,10 @@ function home(){
 const pl=(n,one,many)=>n===1?one:`${n} ${many}`;
 const GRP={int:{n:'מתכללות',b:'var(--mint)',i:'users'},ins:{n:'מדריכות מחוזיות',b:'var(--lil)',i:'sprout'}};
 const canMat=(mid,grp)=>mgr()||(mid&&mid===ui.me)||(grp&&grp===ui.kind);
+const MICO=[[/אסטרטג/,'m_target'],[/MTSS|מודל/i,'m_layers'],[/נתונ|ניתוח|דשבורד|סטטוס|מצבת|עוגן/,'m_chart'],[/עלון|מידעון|ידיעון/,'m_news'],[/מאגר|ספרי|מאמר|חומרי הוראה/,'m_book'],[/הכשר|פיתוח מקצועי|השתלמ|קורס|למידה|ארגון הלמידה/,'m_cap'],[/מבנה ארגוני/,'m_network'],[/רכזות|צוות|קהילה|מפקחות|גננות|חונכת|קליטה|עולים/,'m_users'],[/אתר|פלטפורמ|hub/i,'m_globe'],[/שאלון|טופס|טפסים|קול קורא/,'m_clip'],[/מצגת/,'m_pres'],[/תכנית עבודה|תוכנית עבודה|סדירוי|לוח|יומן/,'m_cal'],[/סיור|ביקור|יריד|יום עיון/,'m_pin'],[/בריאות|אלרג|מחלות|רפוא|בריא/,'m_heart'],[/הנחיות|נהלים|חוזר|עקרונות/,'m_doc'],[/סרטון|וידאו|video/i,'m_video'],[/STEM|מדע/i,'m_flask'],[/בינה|AI\b/i,'m_spark'],[/עשייה|תכנית|תוכנית/,'m_target']];
+const mIcon=m=>{const t=m.title||'',u=m.url||'';for(const[r,k]of MICO)if(r.test(t))return k;if(/spreadsheets/.test(u))return 'm_table';if(/presentation/.test(u))return 'm_pres';if(/drive\/.*folders/.test(u))return 'lib';if(/canva/.test(u))return 'm_palette';if(/docs\.google\.com\/document/.test(u))return 'm_doc';return 'm_link'};
 const editBtn=()=>`<button class="btn medit ${ui.medit?'on':''}" data-medit aria-pressed="${!!ui.medit}">${ui.medit?'✓ סיום עריכה':'✎ מצב עריכה'}</button>`;
-const matList=(arr,mid,grp,proj)=>`<div class="lib mgrid">${arr.map((m,i)=>`<div class="mtile" style="--mt:${['#cdeee0','#fbdcd3','#dceaf7','#ece2f7','#fdecc0'][i%5]}"><a href="${esc(m.url)}" target="_blank" rel="noopener">${svg('lib')}<span>${esc(m.title)}</span><i aria-hidden="true">פתיחה ↖</i></a>${ui.medit&&canMat(m.member_id,m.grp)?`<div class="mtools"><button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button></div>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
+const matList=(arr,mid,grp,proj)=>`<div class="lib mgrid">${arr.map((m,i)=>`<div class="mtile" style="--mt:${['#cdeee0','#fbdcd3','#dceaf7','#ece2f7','#fdecc0'][i%5]}"><a href="${esc(m.url)}" target="_blank" rel="noopener">${svg(mIcon(m))}<span>${esc(m.title)}</span><i aria-hidden="true">פתיחה ↖</i></a>${ui.medit&&canMat(m.member_id,m.grp)?`<div class="mtools"><button class="rm" data-editmat="${m.id}" aria-label="עריכת הקישור" title="עריכה">✎</button><button class="rm" data-rmmat="${m.id}" aria-label="הסרת הקישור" title="הסרה">✕</button></div>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px 0">עוד אין חומרים.</p>'}</div>
  ${ui.medit&&canMat(mid,grp)?`<form class="add" data-f="mat" data-mid="${mid||''}" data-grp="${grp||''}" data-proj="${proj||''}" style="flex-wrap:wrap"><input name="t" placeholder="שם החומר" aria-label="שם החומר" required><input name="u" type="url" dir="ltr" placeholder="https://…" aria-label="קישור" required><button class="btn">הוספה</button></form>`:''}`;
 function glance(){
  const R=S.reg&&!S.reg.no?S.reg:null,nirit=S.members.find(p=>p.kind==='coord');
