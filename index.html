@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798622064">
+<meta name="app-version" content="1798622133">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -458,7 +458,6 @@ function home(){
  return `<div class="hd"><div><span class="tape">יום ${DAYS[d.getDay()]}, ${d.getDate()} ב${MONF[d.getMonth()]}</span><h1 style="margin-top:12px">${greet}${first?', '+esc(first):''}</h1><p>${p?esc(p.role_title):'מנהלת המערכת'} · ${YEAR}</p></div>
   <div class="kpis"><div class="kpi"><b>${(ui.kind==='ins'?mine:vis).length}</b><span>משימות ${ui.kind==='ins'?'שלי':'פתוחות'}</span></div></div></div>
  ${groupsBlock()}
- ${districtImpact()}
  <div class="sec" style="margin-top:6px"><span class="tape l">מבנה ארגוני</span></div>
  <section class="card" style="margin-bottom:16px">${glance()}</section>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
