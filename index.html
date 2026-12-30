@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798633773">
+<meta name="app-version" content="1798634456">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -497,8 +497,6 @@ function home(){
  <div class="sec" style="margin-top:6px"><span class="tape l">מבנה ארגוני</span></div>
  <section class="card" style="margin-bottom:16px">${glance()}</section>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
-  <section class="card"><div class="sec"><span class="tape p">${mgr()||!ui.me?'דורש תשומת לב':'המשימות שלי'}</span><a href="#plans">לתוכניות העבודה</a></div>
-   <div class="list">${list.map(t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><b style="font-weight:500">${esc(t.title)}</b>${stb(t.status)}<div class="meta"><span>${esc(pid(t.person_id)?.name||t.owners_text||'')}</span>${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`).join('')||'<p class="muted small">אין כרגע משימות בסיכון או באיחור.</p>'}</div></section>
   <section class="card"><div class="sec"><span class="tape">ביומן</span><a href="#calendar">ליומן</a></div>
    <div class="list">${evs.map(e=>`<div class="ev" data-ev="${e.id}" style="cursor:pointer"><div class="date" style="background:${e.is_mgmt?'var(--yel)':'var(--mint)'}"><b>${+e.day.slice(8)}</b><small>${MON[+e.day.slice(5,7)-1]}</small></div><div><b style="font-weight:500">${esc(e.title)}</b><div class="small muted">${esc(e.time||'')}${e.is_mgmt?' · ישיבת הנהלה':''}</div></div></div>`).join('')||'<p class="muted small">אין אירועים קרובים ביומן.</p>'}</div></section>
  </div>`;
@@ -557,7 +555,7 @@ function groupPage(g){
 }
 function groupSec(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
- return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;align-content:start;height:100%;overflow:hidden"><span class="gband" style="background:${DCOL[domIc(p)]||'#cba280'}" aria-hidden="true">${svg(domIc(p))}</span><b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>`;
+ return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;align-content:start;height:100%;overflow:hidden"><span class="gband" style="background:${DCOL[domIc(p)]||'#cba280'}" aria-hidden="true">${svg(domIc(p))}</span><b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>`;
 }
 const NEXTY='תשפ"ח',YRS=['תשפ"ו',YEAR,NEXTY];
 const TCOL={green:['#1f9a4e','#e6f6ec','ירוק'],orange:['#e8891c','#fdf0e1','כתום'],blue:['#24439b','#e8ecf8','כחול'],purple:['#7b2fb8','#f3e8fb','סגול'],pink:['#d8577a','#fbe7ed','ורוד'],teal:['#178a8a','#e2f4f4','טורקיז']};
@@ -795,7 +793,7 @@ function matSheet(id){
 }
 function plans(){
  const vis=S.members.filter(p=>seePlan(p.id));
- const team=ui.kind!=='ins';
+ const team=false;if(ui.plan==='_team')ui.plan=null;
  if(ui.plan!=='_team'&&(!ui.plan||!seePlan(ui.plan)))ui.plan=ui.me||vis[0]?.id;
  const isTeam=ui.plan==='_team',p=isTeam?null:pid(ui.plan);
  const ts=S.tasks.filter(t=>isTeam?!t.person_id:t.person_id===ui.plan);
@@ -806,12 +804,11 @@ function plans(){
  const people=vis.length>1||team?`<div class="ppl">${team?`<button class="pp ${isTeam?'on':''}" data-pp="_team"><span class="av" style="background:var(--yel)">${svg('users')}</span><small>משימות צוות</small></button>`:''}${vis.map(q=>`<button class="pp ${q.id===ui.plan?'on':''}" data-pp="${q.id}">${av(q)}<small>${esc((q.person_name||q.name).replace(/^(מדריכת|רכזת) /,''))}</small></button>`).join('')}</div>`:'';
  const taskList=`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape l">משימות</span>${ed?`<button class="btn" data-newtask>משימה חדשה</button>`:''}</div><div class="bar" style="margin-bottom:8px"><i style="width:${ts.length?done/ts.length*100:0}%;background:var(--pri)"></i></div>
   <div class="list">${ts.map(t=>{const m=S.moves.find(x=>x.id===t.move_id);return `<div class="tk"><b style="font-weight:500;cursor:pointer" data-task="${t.id}">${esc(t.title)}</b>${ed?`<button class="st ${t.status}" data-cyc="${t.id}" title="לחיצה לשינוי סטטוס">${ST[t.status]}</button>`:stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:t.period?`<span>${esc(t.period)}</span>`:''}${isTeam&&t.owners_text?`<span>${esc(t.owners_text)}</span>`:''}</div></div>`}).join('')||'<p class="muted small">אין עדיין משימות.</p>'}</div></section>`;
- return `<div class="hd"><div><h1>תוכניות עבודה</h1><p>התכנית האסטרטגית של כל חברת צוות, לפי המבנה המחוזי, ומתחתיה המשימות</p></div></div>
+ return `<div class="hd"><div><h1>תוכניות עבודה</h1><p>התכנית האסטרטגית של כל חברת צוות, לפי המבנה המחוזי</p></div></div>
  ${people}
  <section class="card"><div class="ph">${isTeam?`<span class="av" style="background:var(--yel)">${svg('users')}</span>`:av(p)}<div style="flex:1"><h2 style="font-size:24px">${isTeam?'משימות צוות':esc(p?.person_name||p?.name)}</h2><div class="muted">${isTeam?'משימות משותפות שאין להן אחראית אחת':esc(p?.person_name?p.name:p?.role_title||'')}</div></div></div>
  ${!isTeam&&(pls.length||ed)?`<div class="ptabs" style="margin-top:14px">${pls.map((x,i)=>`<button class="ptab ${x===cur?'on':''}" data-psel="${x.id}" style="--pc:${['#dceaf7','#cdeee0','#fbdcd3','#ece2f7'][i%4]}">${esc(x.title.replace(/^תכנית אסטרטגית\s*[–-]\s*/,''))}</button>`).join('')}${ed?`<button class="ptab" data-newplan style="--pc:#fdecc0">+ תכנית חדשה</button>`:''}</div>`:''}</section>
- ${cur?planView(cur,ed):!isTeam?'<section class="card" style="margin-top:12px"><p class="muted" style="margin:0">עוד אין תכנית אסטרטגית.'+(ed?' אפשר ליצור אחת ב"+ תכנית חדשה".':'')+'</p></section>':''}
- ${taskList}`;
+ ${cur?planView(cur,ed):!isTeam?'<section class="card" style="margin-top:12px"><p class="muted" style="margin:0">עוד אין תכנית אסטרטגית.'+(ed?' אפשר ליצור אחת ב"+ תכנית חדשה".':'')+'</p></section>':''}`;
 }
 function calendar(){
  const[y,mo]=ui.ym.split('-').map(Number);
@@ -819,7 +816,7 @@ function calendar(){
  const cells=[];for(let i=0;i<42;i++){const dt=new Date(y,mo-1,1-start+i);cells.push({ds:ds(dt),n:dt.getDate(),out:dt.getMonth()!==mo-1})}
  const rows=cells.slice(35).every(c=>c.out)?cells.slice(0,35):cells;
  const evm=S.meetings.filter(e=>e.day.startsWith(ui.ym));
- return `<div class="hd"><div><h1>יומן וישיבות הנהלה</h1><p>סדר יום, החלטות ומשימות לכל ישיבה</p></div>${canMeet()?'<button class="btn" data-newev>ישיבה או אירוע חדש</button>':''}</div>
+ return `<div class="hd"><div><h1>יומן וישיבות הנהלה</h1><p>סדר יום והחלטות לכל ישיבה</p></div>${canMeet()?'<button class="btn" data-newev>ישיבה או אירוע חדש</button>':''}</div>
  <section class="card"><div class="sec"><span class="tape">היומן המשותף של הצוות</span><a href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(GCAL)}" target="_blank" rel="noopener">הוספה ליומן Google שלי</a></div>
   <iframe title="יומן צוות הנהלת גיל הרך" src="https://calendar.google.com/calendar/embed?src=${encodeURIComponent(GCAL)}&ctz=Asia%2FJerusalem&hl=iw&wkst=1&showTitle=0&showPrint=0&showCalendars=0&showTz=0&mode=${innerWidth<700?'AGENDA':'MONTH'}" style="width:100%;height:${innerWidth<700?480:620}px;border:0;border-radius:16px;background:#fff"></iframe>
   <p class="small muted" style="margin:8px 0 0">היומן נראה למי שמחוברת ל-Google עם מייל שהיומן שותף איתו.</p></section>
