@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798624129">
+<meta name="app-version" content="1798624315">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -542,12 +542,12 @@ function groupPage(g){
  if(g==='int')g='ins';
  return `<div class="hd"><div><h1 style="margin-top:4px">מדריכות מחוזיות</h1><p>מתכללות ומדריכות מחוזיות · לחיצה על שם פותחת את החומרים והתוכנית שלה</p></div></div>
  <div class="sec" style="margin-top:4px"><span class="tape m">מתכללות</span></div>${groupSec('int')}
- <div class="sec" style="margin-top:22px"><span class="tape l">מדריכות מחוזיות</span></div>${groupSec('ins')}`;
+ <div class="sec" style="margin-top:22px"><span class="tape l">מדריכות מחוזיות</span></div>${groupSec('ins')}
+ ${(()=>{const shared=S.mats.filter(m=>m.grp==='int');return `<section class="card" style="margin-top:22px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span>${canMat(null,'int')?editBtn():`<span class="muted small">${shared.length}</span>`}</div>${matList(shared,null,'int')}</section>`})()}`;
 }
 function groupSec(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
- return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;align-content:start;height:100%;overflow:hidden"><span class="gband" style="background:${DCOL[domIc(p)]||'#cba280'}" aria-hidden="true">${svg(domIc(p))}</span><b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
- ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span>${canMat(null,'int')?editBtn():`<span class="muted small">${shared.length}</span>`}</div>${matList(shared,null,'int')}</section>`:''}`;
+ return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;align-content:start;height:100%;overflow:hidden"><span class="gband" style="background:${DCOL[domIc(p)]||'#cba280'}" aria-hidden="true">${svg(domIc(p))}</span><b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>`;
 }
 const NEXTY='תשפ"ח',YRS=['תשפ"ו',YEAR,NEXTY];
 const TCOL={green:['#1f9a4e','#e6f6ec','ירוק'],orange:['#e8891c','#fdf0e1','כתום'],blue:['#24439b','#e8ecf8','כחול'],purple:['#7b2fb8','#f3e8fb','סגול'],pink:['#d8577a','#fbe7ed','ורוד'],teal:['#178a8a','#e2f4f4','טורקיז']};
