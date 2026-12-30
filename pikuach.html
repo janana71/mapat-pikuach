@@ -424,6 +424,9 @@ dialog input,dialog select{border:1px solid var(--line);border-radius:10px;paddi
   .a-g3{grid-template-columns:1fr!important;gap:14px!important}
   .a-item{break-inside:avoid}
 }
+.mh-back{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none;font-size:18px;font-weight:700;color:#fff!important;background:linear-gradient(135deg,#cba280,#b98a63);padding:10px 22px;border-radius:999px;box-shadow:0 4px 12px rgba(90,55,30,.25);transition:transform .15s,box-shadow .15s}
+.mh-back:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(90,55,30,.32)}
+@media (max-width:700px){.mh-back{font-size:16px;padding:9px 16px}}
 </style>
 </head>
 <body>
@@ -452,7 +455,7 @@ dialog input,dialog select{border:1px solid var(--line);border-radius:10px;paddi
 
 <div id="appView" class="hidden">
   <header class="top"><div class="top-in">
-    <a href="./" class="btn sm" style="text-decoration:none;white-space:nowrap">→ מרחב הניהול</a>
+    <a href="./" class="mh-back" aria-label="חזרה למרחב ניהול הגיל הרך">→ חזרה למרחב הניהול</a>
     <div class="brand">מפת הפיקוח המחוזית</div>
     <nav class="nav" id="nav">
       <button data-v="home">כל המפקחות</button>
