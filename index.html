@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798622133">
+<meta name="app-version" content="1798622335">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -503,15 +503,20 @@ function groupsBlock(){
  const card=(href,bg,icon,title,sub)=>`<a class="ax hov" href="${href}" style="background:${bg};text-decoration:none">${icon}<b>${title}</b><span class="small">${sub}</span></a>`;
  return `<div class="sec" style="margin-top:6px"><span class="tape p">חלוקת חומרים לפי קבוצות</span></div>
  <section class="hero" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))" aria-label="חלוקת חומרים לפי קבוצות">
- ${card('#grp-int',GRP.int.b,svg('users'),'מתכללות',`${S.members.filter(p=>p.kind==='int').length} מתכללות · ${S.mats.filter(m=>m.grp==='int').length} חומרים משותפים`)}
- ${card('#grp-ins',GRP.ins.b,svg('sprout'),'מדריכות מחוזיות',`${S.members.filter(p=>p.kind==='ins').length} מדריכות · ${S.mats.filter(m=>S.members.some(p=>p.kind==='ins'&&p.id===m.member_id)).length} חומרים`)}
- ${nirit?card('#p-'+nirit.id,'var(--yel)',svg('compass'),esc(nirit.name),`${esc(nirit.role_title)} · ${S.mats.filter(m=>m.member_id===nirit.id).length} חומרים`):''}
+ ${nirit?card('#p-'+nirit.id,'var(--yel)',svg('compass'),esc(nirit.role_title||'מפקחת מתאמת'),`${esc(nirit.name)} · ${S.mats.filter(m=>m.member_id===nirit.id).length} חומרים`):''}
+ ${card('#grp-ins',GRP.ins.b,svg('sprout'),'מדריכות מחוזיות',`${S.members.filter(p=>p.kind==='int').length} מתכללות · ${S.members.filter(p=>p.kind==='ins').length} מדריכות · ${S.mats.filter(m=>m.grp==='int'||S.members.some(p=>(p.kind==='ins'||p.kind==='int')&&p.id===m.member_id)).length} חומרים`)}
+ ${card('pikuach.html',GRP.int.b,svg('map2'),'מפקחות','מפת הפיקוח · אזורי פיקוח, גנים ונתונים')}
  </section>`;
 }
 function groupPage(g){
+ if(g==='int')g='ins';
+ return `<div class="hd"><div><h1 style="margin-top:4px">מדריכות מחוזיות</h1><p>מתכללות ומדריכות מחוזיות · לחיצה על שם פותחת את החומרים והתוכנית שלה</p></div></div>
+ <div class="sec" style="margin-top:4px"><span class="tape m">מתכללות</span></div>${groupSec('int')}
+ <div class="sec" style="margin-top:22px"><span class="tape l">מדריכות מחוזיות</span></div>${groupSec('ins')}`;
+}
+function groupSec(g){
  const G=GRP[g],ppl=S.members.filter(p=>p.kind===g),shared=S.mats.filter(m=>m.grp===g);
- return `<div class="hd"><div><h1 style="margin-top:4px">${G.n}</h1><p>לחיצה על שם פותחת את החומרים והתוכנית שלה</p></div></div>
- <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;height:100%">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
+ return ` <div class="grid g4">${ppl.map(p=>{const mv=S.moves.filter(x=>x.owner_id===p.id||(x.partners||[]).includes(p.id)).length,mt=S.mats.filter(m=>m.member_id===p.id).length,tk=S.tasks.filter(t=>t.person_id===p.id).length;return `<div style="position:relative">${ui.kind==='admin'?`<button class="rm" data-editmem="${p.id}" aria-label="עריכת ${esc(p.name)}" title="עריכה" style="position:absolute;top:10px;left:10px;z-index:2;background:var(--bg)">✎</button>`:''}<a class="card hov" href="#p-${p.id}" style="text-decoration:none;color:var(--ink);display:grid;gap:8px;justify-items:start;height:100%">${av(p)}<b style="font-size:19px">${esc(p.name)}</b>${p.person_name?`<span style="font-size:17px;font-weight:500;color:var(--acc)">${esc(p.person_name)}</span>`:''}<span class="small muted">${esc(p.domain||p.role_title)}</span><span class="small">${pl(mt,'חומר אחד','חומרים')} · ${pl(tk,'משימה אחת','משימות')}</span></a></div>`}).join('')}${ui.kind==='admin'?`<button class="card hov" data-newmem="${g}" style="border:2px dashed var(--line);background:none;display:grid;place-items:center;min-height:180px;font-size:17px;color:var(--mute)">+ הוספת ${g==='int'?'מתכללת':'מדריכה'}</button>`:''}</div>
  ${g==='int'?`<section class="card" style="margin-top:16px"><div class="sec"><span class="tape m">חומרים משותפים למתכללות</span>${canMat(null,'int')?editBtn():`<span class="muted small">${shared.length}</span>`}</div>${matList(shared,null,'int')}</section>`:''}`;
 }
 const NEXTY='תשפ"ח',YRS=['תשפ"ו',YEAR,NEXTY];
@@ -851,7 +856,7 @@ document.addEventListener('click',async e=>{
  if(d.more!=null)return openS('more','');
  if(d.editteach!=null){e.preventDefault();const v=prompt('מספר הגננות במחוז:',S.settings.teachers_count||'');if(v==null)return;const num=String(parseInt(v.replace(/[^0-9]/g,''))||'');if(!num)return;const{error}=await sb.from('mh_settings').upsert({key:'teachers_count',value:num,updated_at:new Date().toISOString()});if(error)toast('לא נשמר: '+error.message);else{S.settings.teachers_count=num;render();toast('עודכן')}return}
  if(d.editmat)return openS('mat',d.editmat);
- if(d.goback!=null){let h=ui.hist.pop();if(!h||h===location.hash){const rt=route();h=rt.startsWith('p-')?(()=>{const p=pid(rt.slice(2));return p&&p.kind!=='coord'?'#grp-'+p.kind:'#main'})():'#main'}ui.goingBack=true;location.hash=h;return}
+ if(d.goback!=null){let h=ui.hist.pop();if(!h||h===location.hash){const rt=route();h=rt.startsWith('p-')?(()=>{const p=pid(rt.slice(2));return p&&p.kind!=='coord'?'#grp-ins':'#main'})():'#main'}ui.goingBack=true;location.hash=h;return}
  if(d.planurl){const p=S.projects.find(x=>x.id===d.planurl);const v=prompt('הדביקי את הקישור לתכנית האסטרטגית (ריק = הסרה):',p.plan_url||'');if(v===null)return;const u=v.trim()||null;if(u&&!/^https?:\/\//.test(u)){toast('הקישור צריך להתחיל ב-https://');return}const o=p.plan_url;p.plan_url=u;render();const{error}=await sb.from('mh_projects').update({plan_url:u}).eq('id',p.id);if(error){p.plan_url=o;render();toast('לא נשמר: '+error.message)}return}
  if(d.goplanid){const[m,pl]=d.goplanid.split('|');ui.plan=m;ui.psel=ui.psel||{};ui.psel[m]=pl;location.hash='plans';return}
  if(d.addproj){const t=(prompt('שם הלשונית החדשה:')||'').trim();if(!t)return;const n=S.projects.filter(x=>x.member_id===d.addproj);const r=await ins('mh_projects',{member_id:d.addproj,title:t,sort:Math.max(0,...n.map(x=>x.sort||0))+1});if(r){S.projects.push(r);ui.ptab=ui.ptab||{};ui.ptab[d.addproj]=r.id;render()}return}
