@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798627664">
+<meta name="app-version" content="1798627823">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -85,6 +85,7 @@ a{color:var(--ink)}
 .plg{display:grid;gap:10px;min-width:260px}.pli{display:grid;grid-template-columns:18px 1fr auto 48px;align-items:center;gap:10px;font-size:17px}
 .pli i{width:18px;height:18px;border-radius:6px}.pli b{font-size:22px}.pli small{color:var(--mute);text-align:left}
 .pies{display:grid;gap:16px}
+.dtiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important}.dnum{font-size:40px;line-height:1}
 </style>
 </head>
 <body>
@@ -625,7 +626,10 @@ function leadsPie(){
  const SPC={'פעיל':'#3aa67a','נפתח השנה':'#4f8fd6','בהקמה':'#e39a2f','בתהליך מיפוי':'#9a7bc8'};
  const spaces=group(sp,x=>x.status).map(x=>({...x,c:SPC[x.d]||x.c}));
  const callsG=group(calls,x=>/STEM/i.test(x.name||'')?'STEM':x.name);
- return head+`<div class="pies">${donut('מובילות תחום לפי תחום',leads,'מובילות')}
+ const tot=a=>a.reduce((t,x)=>t+x.n,0);
+ const T=[['מובילות תחום',tot(leads),'m_users','pikuach.html#district','#fbe7ed'],['מרחבים מקדמי STEM',sp.length,'m_flask','https://tech-center-guide.vercel.app/','#dceaf7'],['קולות קוראים',calls.length,'m_clip','https://stem-hub.janana71.workers.dev/','#fdecc0']];
+ return head+`<div class="lib mgrid dtiles">${T.map(([l,n,ic,u,c])=>`<div class="mtile" style="--mt:${c}"><a href="${u}" ${u.startsWith('http')?'target="_blank" rel="noopener"':''}>${svg(ic)}<b class="dnum">${n}</b><span>${l}</span></a></div>`).join('')}</div>
+ <div class="pies">${donut('מובילות תחום לפי תחום',leads,'מובילות')}
   ${donut('מרחבים מקדמי STEM לפי סטטוס',spaces,'מרחבים',`${sum(sp,'gardens').toLocaleString('he-IL')} גנים במרחבים`)}
   ${donut('קולות קוראים לפי תכנית',callsG,'קולות קוראים',`${sum(calls,'gardens').toLocaleString('he-IL')} גנים · ${calls.filter(c=>c.status==='אושר').length} אושרו`)}</div>`;
 }
