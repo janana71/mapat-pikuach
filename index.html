@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="app-version" content="1798665558">
+<meta name="app-version" content="1798697157">
 <meta name="theme-color" content="#cba280">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -598,13 +598,11 @@ function districtImpact(){
  <section class="card" style="margin-bottom:16px"><div class="tbx" style="margin-bottom:12px"><div><b>${nf(K)}</b><span>ילדים</span></div><div><b>${nf(G)}</b><span>גנים</span></div><div><b>${S.tracks.length}</b><span>מסלולים</span></div><div><b>${by.length}</b><span>תחומים</span></div></div>
  <div class="list">${by.map(({p,t,k,g})=>{return `<a href="#p-${p.id}" class="row hov" style="text-decoration:none;color:var(--ink);gap:10px;padding:6px 4px"><span style="min-width:150px;font-weight:500">${esc(p.domain||p.name)}</span><span style="flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(k/mxK*100)}%;background:#1f9a4e"></i></span><span class="small">${nf(k)} ילדים · ${nf(g)||0} גנים</span></a>`}).join('')}</div></section>`;
 }
-function memberPlan(p){if(p.plan_url)return{url:p.plan_url};if(p.kind==='int'){const m=S.mats.find(x=>x.grp==='int'&&/אסטרטג/.test(x.title||''));if(m)return{url:m.url,shared:1}}return{}}
-function stratBox(x,mid,ed){
- const ip=x._m?null:S.plans.find(q=>q.project_id===x.id);
- const edB=ed&&ui.medit?`<button class="lnk" data-planurl="${x._m?'m:'+x._m:x.id}" style="display:block;margin:8px auto 0">${x.plan_url?'שינוי הקישור':'הוספת קישור לתכנית האסטרטגית'}</button>`:'';
- if(x.plan_url)return `<a class="strat" href="${esc(x.plan_url)}" target="_blank" rel="noopener">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(x.title)}</span></a>${edB}`;
- if(ip)return `<button class="strat" data-goplanid="${mid}|${ip.id}">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(ip.title||x.title)}</span></button>${edB}`;
- return `<div class="strat empty">${svg('plans')}<b>תכנית אסטרטגית</b><span>עוד לא צורף קישור</span></div>${edB}`;
+function stratBox(mid,proj,label,ed){
+ const ip=S.plans.find(q=>q.member_id===mid&&(proj?q.project_id===proj.id:!q.project_id));
+ if(ip)return `<button class="strat" data-goplanid="${mid}|${ip.id}">${svg('plans')}<b>תכנית אסטרטגית</b><span>${esc(label)}</span></button>`;
+ if(ed)return `<button class="strat" data-mkplan="${mid}|${proj?proj.id:''}" style="background:linear-gradient(135deg,#d8bba0,#c8a283)">${svg('plans')}<b>תכנית אסטרטגית</b><span>+ יצירת תכנית ל${esc(label)}</span></button>`;
+ return `<div class="strat empty">${svg('plans')}<b>תכנית אסטרטגית</b><span>עוד לא נבנתה תכנית</span></div>`;
 }
 function donut(title,rows,unit,foot){
  const tot=rows.reduce((a,r)=>a+r.n,0),r=80,C=2*Math.PI*r;let acc=0;
@@ -642,12 +640,12 @@ function personPage(id){
  const tk=S.tasks.filter(t=>t.person_id===id&&!t.project_id),mats=S.mats.filter(m=>m.member_id===id&&!m.project_id);
  const tkRow=t=>`<div class="tk" data-task="${t.id}" style="cursor:pointer"><span>${esc(t.title)}</span>${stb(t.status)}<div class="meta">${t.due?`<span>יעד: ${fd(t.due)}</span>`:''}</div></div>`;
  const hasImp=S.tracks.some(t=>t.member_id===id)||S.impact.some(x=>x.member_id===id);
- const pEd=mgr()||id===ui.me,showT=projs.length||pEd||hasImp||memberPlan(p).url;projs.sort((a,b)=>(a.sort||0)-(b.sort||0));
+ const pEd=mgr()||id===ui.me,showT=true;projs.sort((a,b)=>(a.sort||0)-(b.sort||0));
  const tabs=showT?[...projs.map(x=>({k:x.id,t:x.title,x})),...(hasImp?[{k:'_imp',t:'מהלכים אסטרטגיים',imp:1}]:[]),{k:'_gen',t:'חומרים כלליים'}]:[];
  ui.ptab=ui.ptab||{};const cur=tabs.find(t=>t.k===ui.ptab[id])||tabs[0];
  const projH=showT?`<div class="ptabs" role="tablist">${tabs.map((t,i)=>`<button role="tab" class="ptab ${t===cur?'on':''}" data-ptab="${id}|${t.k}" style="--pc:${t.imp?'#d6ecdc':t.x?['#cdeee0','#fbdcd3','#dceaf7','#ece2f7'][i%4]:'#fdecc0'}">${esc(t.t)}${t.imp?'':`<small>${t.x?S.mats.filter(m=>m.project_id===t.x.id).length:mats.length}</small>`}</button>`).join('')}${pEd&&ui.medit?`<button class="ptab" data-addproj="${id}" style="--pc:#ffffff;background:none;border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);color:var(--mute)" title="הוספת לשונית">+ לשונית</button>${hasImp?'':`<button class="ptab" data-addimp="${id}" style="--pc:#ffffff;background:none;border:2px dashed #1f9a4e;color:#1f7a3f" title="הוספת לשונית מהלכים אסטרטגיים">+ מהלכים אסטרטגיים</button>`}`:''}</div>
  ${cur.imp?`${pEd&&ui.medit?`<div class="row" style="justify-content:flex-end;margin:0 0 6px"><button class="lnk" data-delimp="${id}" style="color:var(--risk)">מחיקת לשונית המהלכים האסטרטגיים</button></div>`:''}${impactBlock(id)}`:`<section class="card ptbody" style="margin-bottom:16px">${cur.x&&pEd&&ui.medit?`<div class="row" style="justify-content:flex-end;gap:14px;margin:-4px 0 6px"><button class="lnk" data-renproj="${cur.x.id}">שינוי שם הלשונית</button><button class="lnk" data-delproj="${cur.x.id}" style="color:var(--risk)">מחיקת הלשונית</button></div>`:''}${cur.x?`${cur.x.description?`<p class="muted" style="margin:0 0 10px">${esc(cur.x.description)}</p>`:''}
- <div class="grid g2"><div><h3 style="font-size:16px;margin-bottom:4px">חומרים וכלים</h3>${matList(S.mats.filter(m=>m.project_id===cur.x.id),id,null,cur.x.id)}</div><div>${stratBox(cur.x,id,pEd)}</div></div>`:(()=>{const gm=`${mats.some(m=>m.section)?'':'<h3 style="font-size:16px;margin-bottom:4px">חומרים שאינם שייכים לפרויקט מסוים</h3>'}${matList(mats,id,null)}`;const mp=memberPlan(p);return mp.url||(mgr()&&ui.medit)?`<div class="grid g2" style="align-items:start"><div>${gm}</div><div>${stratBox({id:'_m_'+id,title:p.domain||p.name,plan_url:mp.url,_m:id},id,mgr()&&!mp.shared)}${mp.shared?'<p class="small muted" style="text-align:center;margin:6px 0 0">התכנית המשותפת למתכללות</p>':''}</div></div>`:gm})()}</section>`}`:'';
+ <div class="grid g2"><div><h3 style="font-size:16px;margin-bottom:4px">חומרים וכלים</h3>${matList(S.mats.filter(m=>m.project_id===cur.x.id),id,null,cur.x.id)}</div><div>${stratBox(id,cur.x,cur.x.title,pEd)}</div></div>`:(()=>{const gm=`${mats.some(m=>m.section)?'':'<h3 style="font-size:16px;margin-bottom:4px">חומרים שאינם שייכים לפרויקט מסוים</h3>'}${matList(mats,id,null)}`;return `<div class="grid g2" style="align-items:start"><div>${gm}</div><div>${stratBox(id,null,p.domain||p.person_name||p.name,pEd)}</div></div>`})()}</section>`}`:'';
  const back=p.kind==='coord'?['#main','לדף הבית']:['#grp-'+p.kind,'ל'+GRP[p.kind].n];
  const mvRow=(x,role)=>`<div class="ev" data-mv="${x.id}" style="cursor:pointer;grid-template-columns:auto minmax(0,1fr)">${tagH(x.axis)}<div><b style="font-weight:500">${esc(x.title)}</b><div class="small muted">${role} · ${ST[x.status]} · ${prog(x)}%</div></div></div>`;
  return `<div class="hd"><div><div class="ph" style="margin-top:4px">${av(p)}<div><h1>${esc(p.person_name||p.name)}</h1><p>${p.person_name?esc(p.name)+' · ':''}${esc(p.role_title)}${p.domain&&!p.person_name?' · '+esc(p.domain):''}</p></div></div></div>${mgr()||id===ui.me||canMat(id,null)?editBtn():''}</div>
@@ -914,7 +912,7 @@ document.addEventListener('change',e=>{
  else if(t.dataset.kp!=null){const a=[...x.metrics];a[t.dataset.kp]={...a[t.dataset.kp],v:+t.value||0};upd('mh_moves',x,{metrics:a})}
 });
 document.addEventListener('click',async e=>{
- const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-dsel],[data-medit],[data-addimp],[data-delimp],[data-planurl],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
+ const c=e.target.closest('[data-mv],[data-ev],[data-ax],[data-fax],[data-pp],[data-cyc],[data-close],#scrim,#prevM,#nextM,#newMove,[data-partner],[data-rmgoal],[data-rmms],[data-rmkp],[data-rmag],[data-rmdc],[data-task],[data-newtask],[data-deltask],[data-delmove],[data-newev],[data-delev],[data-more],[data-savemem],[data-rmmat],[data-goplan],[data-editteach],[data-editmem],[data-newmem],[data-delmem],[data-ptab],[data-plink],[data-mlink],[data-pedit],[data-psel],[data-newplan],[data-delplan],[data-addprow],[data-delprow],[data-princ],[data-rmsph],[data-rmneed],[data-editmat],[data-goback],[data-dsel],[data-medit],[data-addimp],[data-delimp],[data-mkplan],[data-goplanid],[data-addproj],[data-renproj],[data-delproj],[data-addtr],[data-deltr],[data-tlink]');
  if(!c)return;const d=c.dataset,x=curMove(),ev=curEv();
  if(d.close!=null||c.id==='scrim'){closeS();return}
  if(d.more!=null)return openS('more','');
@@ -922,8 +920,7 @@ document.addEventListener('click',async e=>{
  if(d.editmat)return openS('mat',d.editmat);
  if(d.dsel){ui.dsel=d.dsel;render();return}
  if(d.goback!=null){let h=ui.hist.pop();if(!h||h===location.hash){const rt=route();h=rt.startsWith('p-')?(()=>{const p=pid(rt.slice(2));return p&&p.kind!=='coord'?'#grp-ins':'#main'})():'#main'}ui.goingBack=true;location.hash=h;return}
- if(d.planurl&&d.planurl.startsWith('m:')){const p=pid(d.planurl.slice(2));const v=prompt('הדביקי את הקישור לתכנית האסטרטגית (ריק = הסרה):',p.plan_url||'');if(v===null)return;const u=v.trim()||null;if(u&&!/^https?:\/\//.test(u)){toast('הקישור צריך להתחיל ב-https://');return}const o=p.plan_url;p.plan_url=u;render();const{error}=await sb.from('mh_members').update({plan_url:u}).eq('id',p.id);if(error){p.plan_url=o;render();toast('לא נשמר: '+error.message)}return}
- if(d.planurl){const p=S.projects.find(x=>x.id===d.planurl);const v=prompt('הדביקי את הקישור לתכנית האסטרטגית (ריק = הסרה):',p.plan_url||'');if(v===null)return;const u=v.trim()||null;if(u&&!/^https?:\/\//.test(u)){toast('הקישור צריך להתחיל ב-https://');return}const o=p.plan_url;p.plan_url=u;render();const{error}=await sb.from('mh_projects').update({plan_url:u}).eq('id',p.id);if(error){p.plan_url=o;render();toast('לא נשמר: '+error.message)}return}
+ if(d.mkplan){const[m,pj]=d.mkplan.split('|');const pr=S.projects.find(x=>x.id===pj);const r=await ins('mh_plans',{member_id:m,project_id:pj||null,year:YEAR,title:'תכנית אסטרטגית'+(pr?' – '+pr.title:'')});if(r){S.plans.push(r);ui.plan=m;ui.psel=ui.psel||{};ui.psel[m]=r.id;location.hash='plans'}return}
  if(d.goplanid){const[m,pl]=d.goplanid.split('|');ui.plan=m;ui.psel=ui.psel||{};ui.psel[m]=pl;location.hash='plans';return}
  if(d.addproj){const t=(prompt('שם הלשונית החדשה:')||'').trim();if(!t)return;const n=S.projects.filter(x=>x.member_id===d.addproj);const r=await ins('mh_projects',{member_id:d.addproj,title:t,sort:Math.max(0,...n.map(x=>x.sort||0))+1});if(r){S.projects.push(r);ui.ptab=ui.ptab||{};ui.ptab[d.addproj]=r.id;render()}return}
  if(d.renproj){const p=S.projects.find(x=>x.id===d.renproj);const t=(prompt('שם חדש ללשונית:',p.title)||'').trim();if(t&&t!==p.title){const o=p.title;p.title=t;render();const{error}=await sb.from('mh_projects').update({title:t}).eq('id',p.id);if(error){p.title=o;render();toast('לא נשמר: '+error.message)}}return}
